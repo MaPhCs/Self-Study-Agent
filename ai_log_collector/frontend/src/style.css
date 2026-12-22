@@ -1125,3 +1125,6 @@ select {
 .journey .journey-nav, .journey .journey-controls { margin:0; }
 .journey .hero { grid-template-columns:minmax(0,1fr); }
 .journey .hero-copy { padding:0; }
+.api-coaching { display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr) }
+.api-coaching .api-message { white-space:pre-wrap; overflow-wrap:anywhere }
+.api-coaching .question-option small { display:block; margin-top:.5em; color:var(--muted) }

@@ -10,6 +10,7 @@ import sqlite3
 from threading import Lock
 from urllib.parse import quote
 
+from .coach_api_feedback import make_feedback
 from .coach_checkins import CheckinClock, checkin_inbox, korean_today
 from .coach_review import attempts, read, write_workspace
 from .coach_units import question_options
@@ -29,7 +30,7 @@ def rdf_directory(state):
     return root / edition
 
 
-def publish(state: Path, choices, *, directory=None, has_journey=False):
+def publish(state: Path, choices, *, directory=None, has_journey=False, api_feedback=False):
     directory = directory or rdf_directory(state)
     edition = directory.name
     info = read(directory / "summary.json")
@@ -51,7 +52,7 @@ def publish(state: Path, choices, *, directory=None, has_journey=False):
     ids = {e[k] for e in edges for k in ("source", "target")}
     nodes = [n for n in graph["nodes"] if n["id"] in ids]
     excerpts = {mid: {"text": s["quote"], "role": s["role"], "length": len(s["quote"])} for mid, s in rows.items()}
-    payload = {"offline": offline_workspace(versions(state)), "directions": choices, "model": graph["source"]["model"],
+    payload = {"apiFeedback": api_feedback, "offline": offline_workspace(versions(state)), "directions": choices, "model": graph["source"]["model"],
                "graph": {"nodes": nodes, "edges": edges, "excerpts": excerpts, "edition": edition,
                          "conforms": info["conforms"], "violations": info["validation_results"]}}
     from .coach_rdf_view import rdf_documents
@@ -109,8 +110,9 @@ class CoachHTTPServer(ThreadingHTTPServer):
 
 
 class DirectionHandler(BaseHTTPRequestHandler):
-    def __init__(self, *args, state, page, choices, directory=None, journey_pages=None, **kwargs):
+    def __init__(self, *args, state, page, choices, directory=None, journey_pages=None, feedback=None, **kwargs):
         self.journey_pages = journey_pages or {}
+        self.feedback = feedback
         self.directory = directory
         self.state, self.page, self.choices = state, page, choices
         super().__init__(*args, **kwargs)
@@ -146,11 +148,15 @@ class DirectionHandler(BaseHTTPRequestHandler):
             return self.reply(200, turtle, "text/turtle")
         path = PLAN_PATH.fullmatch(self.path)
         profile_path = PROFILE_PATH.fullmatch(self.path)
-        if not profile_path and self.path not in ("/plans", "/study-overview", "/check-ins", "/planning-context") and (not path or path[2]):
+        if not profile_path and self.path not in ("/plans", "/study-overview", "/check-ins", "/planning-context", "/api-feedback") and (not path or path[2]):
             return self.reply(404, b"{}")
         if self.headers.get("X-Coach-View") != "personal":
             return self.reply(403, b"{}")
         try:
+            if self.path == "/api-feedback":
+                if not self.feedback:
+                    return self.reply(404, b"{}")
+                return self.reply(200, encoded({"cadence": self.feedback.backend.cadence, "rows": self.feedback.recent()}))
             if profile_path:
                 result = review_profile(self.state, int(profile_path[1]) if profile_path[1] else None)
             elif self.path == "/planning-context":
@@ -165,6 +171,8 @@ class DirectionHandler(BaseHTTPRequestHandler):
             self.reply(200, encoded(result))
         except ValueError as error:
             self.reply(400, encoded({"error": str(error)}))
+        except sqlite3.Error:
+            self.reply(503, encoded({"error": "저장 기록을 일시적으로 읽지 못했습니다."}))
         except FileNotFoundError:
             self.reply(404, encoded({"error": "이 학습 계획을 찾을 수 없습니다."}))
 
@@ -201,7 +209,7 @@ class DirectionHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = PLAN_PATH.fullmatch(self.path)
-        if self.path not in ("/plans", "/question-options", "/whoami") and (not path or not path[2]):
+        if self.path not in ("/plans", "/question-options", "/whoami", "/api-feedback") and (not path or not path[2]):
             return self.reply(404, b"{}")
         if not self.allowed_host() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
             return self.reply(403, b"{}")
@@ -212,6 +220,12 @@ class DirectionHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size))
             if not isinstance(body, dict):
                 raise ValueError("올바른 학습 입력이 필요합니다.")
+            if self.path == "/api-feedback":
+                if not self.feedback:
+                    return self.reply(404, b"{}")
+                event = identifier(body["event"])
+                result = self.feedback.request(korean_today(), event=event, question=body["question"])
+                return self.reply(200, encoded(result))
             if self.path == "/whoami":
                 if body.get("action") == "generate" and self.directory is None:
                     raise ValueError("프로필을 만들 그래프 판이 필요합니다.")
@@ -321,11 +335,12 @@ def open_directions(state, port, journey=None):
     pages = journey_files(journey) if journey else {}
     choices = suggestions(state)
     directory = rdf_directory(state)
-    target = publish(state, choices, directory=directory, has_journey=bool(pages))
+    feedback = make_feedback(state) if port is not None else None
+    target = publish(state, choices, directory=directory, has_journey=bool(pages), api_feedback=bool(feedback))
     print(target, flush=True)
     if port is not None:
-        handler = partial(DirectionHandler, state=state, page=target, choices=choices, directory=directory, journey_pages=pages)
-        with CoachHTTPServer(("127.0.0.1", port), handler, CheckinClock(state)) as server:
+        handler = partial(DirectionHandler, state=state, page=target, choices=choices, directory=directory, journey_pages=pages, feedback=feedback)
+        with CoachHTTPServer(("127.0.0.1", port), handler, CheckinClock(state, feedback=feedback)) as server:
             server.service_actions()
             print(f"http://127.0.0.1:{server.server_port}/", flush=True)
             server.serve_forever()

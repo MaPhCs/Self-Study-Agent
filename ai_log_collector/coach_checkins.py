@@ -113,9 +113,10 @@ def run_due(state, day, trigger="calendar-tick"):
 
 
 class CheckinClock:
-    def __init__(self, state, *, today=korean_today, interval=30):
+    def __init__(self, state, *, today=korean_today, interval=30, feedback=None):
         self.state = state
         self.today = today
+        self.feedback = feedback
         self.interval = interval
         self.next_tick = 0
 
@@ -124,7 +125,10 @@ class CheckinClock:
         if tick < self.next_tick:
             return
         self.next_tick = tick + self.interval
-        result = run_due(self.state, self.today(), "server-clock")
+        day = self.today()
+        result = run_due(self.state, day, "server-clock")
+        if self.feedback:
+            self.feedback.tick(day)
         for row in result["sessions"]:
             if row["action"] == "error":
                 logging.warning("학습 일정 점검 실패 (%s)", row["session"])

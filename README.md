@@ -50,6 +50,10 @@ npm --prefix ai_log_collector/frontend run build
 
 예를 들어 **Claude 대화를 Codex로 분석**하려면 `source.provider`를 `claude`, `inference.mode`를 `code-agent`, `inference.code-agent.provider`를 `codex`로 지정하세요. **Gemini 대화를 API로 분석**하려면 `source.provider`를 `gemini`, `inference.mode`를 `api`로 바꾸고 API 주소와 모델명을 채우세요. 키 값은 운영체제의 환경변수에 저장합니다. `status`에는 키 설정 여부만 표시됩니다. CLI나 외부 API를 고르면 분석할 대화 발췌·학습 조건·채점 답안이 선택한 서비스로 전달됩니다. [전체 JSON 예시](setting.example.json) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Codex 비대화형 실행](https://developers.openai.com/codex/noninteractive/) · [Antigravity headless](https://antigravity.google/docs/cli/headless/)
 
+### API 코칭 주기
+
+`inference.api.cadence`가 `daily_and_on_request`이면 서버가 실행되는 동안 한국 날짜 기준으로 **합의한 학습일에 한 번** 그날의 목표를 묶어 API에 보냅니다. `on_request`이면 직접 요청한 코칭만 생성합니다. 이전 설정에서 이 항목을 생략한 경우도 직접 요청 모드입니다. 진행 중인 목표가 있어야 코칭을 받을 수 있습니다. **오늘의 API 코칭**에서 질문을 보내고 과제·최근 학습 로그를 근거로 한 답을 확인하세요. 새로고침은 저장된 응답을 읽고, 같은 요청 번호는 재사용합니다. 통신 실패로 결과가 불확실한 요청은 자동 재전송하지 않습니다. 그래프 구축, 계획 설계, 채점처럼 사용자가 시작한 기존 작업은 각각 필요한 모델을 호출합니다.
+
 ## 4. 입력 확인 → 그래프 구축 → 코칭 시작
 
 ```shell

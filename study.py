@@ -62,6 +62,7 @@ def main():
                     "cli_installed": bool(shutil.which(PROGRAMS[backend.provider])) if backend.provider in PROGRAMS else None,
                     "model": backend.label,
                     "endpoint": backend.base_url if backend.provider in {"local", "api"} else None,
+                    "api_coaching_cadence": backend.cadence if backend.provider == "api" else None,
                     "api_key_present": bool(os.environ.get(backend.api_key_env))
                     if backend.provider == "api"
                     else None,

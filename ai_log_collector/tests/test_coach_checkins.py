@@ -13,6 +13,8 @@ from unittest.mock import patch
 from rdflib import Literal, RDF
 
 from ai_log_collector.__main__ import state_lock
+from ai_log_collector.coach_api_feedback import FeedbackStore
+from ai_log_collector.coach_backend import Backend
 from ai_log_collector.coach_checkins import CheckinClock, checkin_inbox, run_due
 from ai_log_collector.coach_direction_view import CoachHTTPServer, DirectionHandler
 from ai_log_collector.coach_session_rdf import COACH, learning_graph
@@ -41,6 +43,82 @@ class ClockTests(unittest.TestCase):
 
     def inbox(self, day=DUE):
         return checkin_inbox(self.state, day)["notices"]
+
+    def test_daily_and_manual_feedback_share_storage_without_duplicate_calls(self):
+        self.command("accept", revision=1)
+        backend = Backend("api", "test", "https://example.com/v1", "EXAMPLE_KEY", "daily_and_on_request")
+        calls = []
+
+        def answer(_backend, day, question, goals):
+            calls.append((day, question, [g["session"] for g in goals]))
+            return {"message": "두 매장의 자료를 비교해 보세요.", "sources": [goals[0]["session"]], "model": "test"}
+
+        store = FeedbackStore(self.state, backend, answer)
+        self.assertIsNone(store.request(EARLY))
+        store.tick(DUE)
+        store.worker.join(2)
+        self.assertEqual(store.recent()[0]["status"], "done")
+        restarted = FeedbackStore(self.state, backend, answer)
+        self.assertEqual(restarted.request(DUE), store.recent()[0])
+        self.assertEqual(len(calls), 1)
+        row = restarted.request(DUE, event="user-1", question="어디부터 할까요?")
+        self.assertEqual(row, restarted.request(LATE, event="user-1", question="어디부터 할까요?"))
+        with self.assertRaises(ValueError):
+            restarted.request(DUE, event="user-1", question="다른 질문")
+        self.assertEqual(len(calls), 2)
+        manual = FeedbackStore(self.state, Backend("api", "test", "https://example.com/v1", "KEY"), answer)
+        self.assertIsNone(manual.request(DUE))
+        self.assertEqual(manual.request(LATE, event="user-2", question="다른 날은요?")["status"], "done")
+        self.assertEqual(len(calls), 3)
+
+    def test_scheduled_goals_are_batched_and_next_planned_date_gets_one_new_request(self):
+        self.command("accept", revision=1)
+        common = dict(state=self.state, session="second")
+        run_coach(Namespace(**common, command="plan", source=None, question="주문당 판매량은?",
+                            days=[str(DUE), "2026-12-26"], minutes=15))
+        run_coach(Namespace(**common, command="accept", revision=1))
+        batches = []
+
+        def inspect(_backend, _day, _question, goals):
+            batches.append([g["session"] for g in goals])
+            return {"message": "두 목표를 점검하세요.", "sources": batches[-1], "model": "test"}
+
+        store = FeedbackStore(self.state, Backend("api", "test", "https://example.com/v1", "KEY",
+                                                   "daily_and_on_request"), inspect)
+        self.assertIsNone(store.request(EARLY))
+        store.request(DUE)
+        store.request(DUE)
+        self.assertEqual(batches, [["sample", "second"]])
+        self.assertIsNone(store.request(LATE))
+        plan = self.read()
+        plan["schedule"]["sessions"][0]["study_days"] = [{"date": str(DUE), "minutes": 5},
+                                                         {"date": str(LATE), "minutes": 5}]
+        self.path.write_text(json.dumps(plan))
+        store.request(LATE)
+        self.assertEqual(batches[-1], ["sample"])
+        self.assertEqual(len(batches), 2)
+
+    def test_inflight_and_failed_calls_are_not_automatically_repeated(self):
+        self.command("accept", revision=1)
+        backend = Backend("api", "test", "https://example.com/v1", "KEY", "daily_and_on_request")
+        entered, finish = Event(), Event()
+        calls = []
+
+        def failing(*args):
+            calls.append(1)
+            entered.set()
+            finish.wait(2)
+            raise TimeoutError()
+
+        store = FeedbackStore(self.state, backend, failing)
+        store.tick(DUE)
+        self.assertTrue(entered.wait(2))
+        other = FeedbackStore(self.state, backend, failing)
+        self.assertEqual(other.request(DUE)["status"], "pending")
+        finish.set()
+        store.worker.join(2)
+        self.assertEqual(other.request(DUE)["status"], "failed")
+        self.assertEqual(calls, [1])
 
     def test_no_http_requests_needed_for_midnight_restart_and_overdue_catchup(self):
         self.command("accept", revision=1)

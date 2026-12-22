@@ -27,8 +27,11 @@ class Backend:
     model: str = ""
     base_url: str = BASE
     api_key_env: str = ""
+    cadence: str = "on_request"
 
     def __post_init__(self):
+        if self.cadence not in ("daily_and_on_request", "on_request"):
+            raise ValueError("API cadence must be daily_and_on_request or on_request.")
         if self.provider not in PROVIDERS:
             raise ValueError("Choose local, api, claude-code, codex or antigravity.")
         if (

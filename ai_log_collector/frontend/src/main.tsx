@@ -20,6 +20,7 @@ import { Answers, Events } from "./results"
 import { GraphPage } from "./graph"
 import { data } from "./data"
 import { Study, localPlans } from "./study"
+import { ApiFeedback } from "./api-feedback"
 import { Checkins } from "./checkins"
 import { Directions } from "./directions"
 import { ProfilePage, LiveDirections } from "./profile"
@@ -53,6 +54,7 @@ const groups = journey && !editor ? [{name:"전체 시연",items:[{path:"/journe
                 { path: "/study", title: offlineSeed ? "저장한 학습 조건" : "내 학습 계획", icon: ListChecks },
               ]
             : []),
+          ...(localPlans && "directions" in data && data.apiFeedback ? [{path:"/coaching", title:"오늘의 API 코칭", icon:MessageSquare}] : []),
           { path: "/graph", title: "추천 근거 그래프", icon: Network },
         ],
       },
@@ -218,6 +220,7 @@ function Workspace() {
             {"directions" in data ? (
               <>
                 <Route path="/" element={editor ? <ProfilePage/> : journey ? <Journey report={journey}/> : <Directions items={data.directions} />} />
+                {localPlans && data.apiFeedback && <Route path="/coaching" element={<ApiFeedback/>}/>}
                 {journey && <Route path="/journey/:step?" element={<Journey report={journey}/>}/>}
                 {editor && <Route path="/whoami/:revision?" element={<ProfilePage/>}/>}
                 {editor && (

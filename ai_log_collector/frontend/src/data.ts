@@ -91,7 +91,7 @@ export type Direction = {
   reason: string
   source: Source & { chunk_id: string; edition: string; timestamp: string }
 }
-export type Personal = Pick<Replay, "graph" | "model" | "handout"> & { directions: Direction[]; journey?: JourneyReport; hasJourney?: boolean; offline?: OfflineSeed }
+export type Personal = Pick<Replay, "graph" | "model" | "handout"> & { directions: Direction[]; journey?: JourneyReport; hasJourney?: boolean; offline?: OfflineSeed; apiFeedback?: boolean }
 export const data: Replay | Personal = JSON.parse(
   document.getElementById("replay-data")!.textContent!,
 )
