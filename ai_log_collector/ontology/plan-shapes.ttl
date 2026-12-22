@@ -1,0 +1,42 @@
+@prefix p: <urn:personal-kg:plan-vocab:> .
+@prefix node: <urn:personal-kg:node:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+p:SavedPlanShape a sh:NodeShape ; sh:targetClass p:SavedPlan ;
+    sh:property [ sh:path p:currentRevision ; sh:class p:Revision ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+p:RevisionShape a sh:NodeShape ; sh:targetClass p:Revision ;
+    sh:property [ sh:path p:version ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path p:availableMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path p:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path ( p:constraintEvidence p:targetRevision ) ; sh:equals prov:wasRevisionOf ] ;
+    sh:or (
+        [ sh:property [ sh:path p:version ; sh:hasValue 1 ], [ sh:path prov:wasRevisionOf ; sh:maxCount 0 ],
+                      [ sh:path p:constraintEvidence ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path p:version ; sh:minInclusive 2 ],
+                      [ sh:path prov:wasRevisionOf ; sh:class p:Revision ; sh:minCount 1 ; sh:maxCount 1 ],
+                      [ sh:path p:constraintEvidence ; sh:class p:TimeCorrection ; sh:minCount 1 ; sh:maxCount 1 ] ]
+    ) ;
+    sh:xone (
+        [ sh:property [ sh:path p:status ; sh:hasValue "proposed" ], [ sh:path p:decisionEvidence ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path p:status ; sh:hasValue "adopted" ],
+                      [ sh:path p:decisionEvidence ; sh:class p:Approval ; sh:minCount 1 ; sh:maxCount 1 ] ]
+        [ sh:property [ sh:path p:status ; sh:hasValue "rejected" ],
+                      [ sh:path p:decisionEvidence ; sh:class p:Rejection ; sh:minCount 1 ; sh:maxCount 1 ] ]
+    ) .
+
+p:EventShape a sh:NodeShape ; sh:targetClass p:TimeCorrection, p:Approval, p:Rejection ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ; sh:maxCount 1 ],
+                [ sh:path prov:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path p:targetRevision ; sh:class p:Revision ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path p:resultRevision ; sh:class p:Revision ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+p:DecisionEvidenceShape a sh:NodeShape ; sh:targetObjectsOf p:decisionEvidence ;
+    sh:property [ sh:path [ sh:inversePath p:decisionEvidence ] ; sh:equals p:targetRevision ; sh:equals p:resultRevision ],
+                [ sh:path p:changed ; sh:hasValue true ] .
+
+p:ConstraintEvidenceShape a sh:NodeShape ; sh:targetObjectsOf p:constraintEvidence ;
+    sh:property [ sh:path [ sh:inversePath p:constraintEvidence ] ; sh:equals p:resultRevision ],
+                [ sh:path p:changed ; sh:hasValue true ] .

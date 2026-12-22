@@ -1,0 +1,9 @@
+{
+  "conversation_id": "public-study-orders",
+  "title": "매장별 주문당 판매량 공부",
+  "start": 1797296400,
+  "turns": [
+    {"id": "orders-goal", "role": "user", "text": "주문 수가 다른 두 매장의 주문당 판매량을 비교하는 방법을 배우고 싶어. 합계와 평균을 언제 쓰는지 연습하고 싶어."},
+    {"id": "orders-proposal", "role": "assistant", "text": "비교표를 채운 뒤 어떤 매장이 높은지 설명해 보는 연습을 제안해요."}
+  ]
+}

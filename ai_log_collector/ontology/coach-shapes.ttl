@@ -1,0 +1,137 @@
+@prefix c: <urn:personal-kg:coach:> .
+@prefix node: <urn:personal-kg:node:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+c:TaskShape a sh:NodeShape ; sh:targetClass c:Task ;
+    sh:property [ sh:path [ sh:inversePath c:task ] ; sh:class c:LearningSession ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:criterion ; sh:class c:Criterion ; sh:minCount 1 ],
+                [ sh:path c:prompt ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] .
+
+c:AnswerShape a sh:NodeShape ; sh:targetClass c:LearnerAnswer ;
+    sh:property [ sh:path c:answersTask ; sh:class c:Task ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ; sh:maxCount 1 ] .
+
+c:AssessmentShape a sh:NodeShape ; sh:targetClass c:Assessment ;
+    sh:property [ sh:path c:evaluatedAnswer ; sh:class c:LearnerAnswer ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:reason ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path c:action ; sh:in ("clarify" "review" "advance") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:check ; sh:class c:CriterionCheck ] ;
+    sh:xone (
+        [ sh:property [ sh:path c:status ; sh:hasValue "completed" ], [ sh:path c:action ; sh:hasValue "advance" ],
+                      [ sh:path c:nextTask ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path c:status ; sh:hasValue "final" ], [ sh:path c:nextTask ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path c:status ; sh:hasValue "active" ], [ sh:path c:nextTask ; sh:class c:Task ; sh:minCount 1 ; sh:maxCount 1 ] ]
+    ) .
+
+c:CheckShape a sh:NodeShape ; sh:targetClass c:CriterionCheck ;
+    sh:property [ sh:path c:criterion ; sh:class c:Criterion ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path [ sh:inversePath c:check ] ; sh:class c:Assessment ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path c:status ; sh:in ("met" "contradicted") ], [ sh:path c:quote ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path c:status ; sh:in ("missing" "unverified") ], [ sh:path c:quote ; sh:maxCount 0 ],
+                      [ sh:path c:quotedAnswer ; sh:maxCount 0 ] ]
+    ) .
+
+c:QuoteShape a sh:NodeShape ; sh:targetSubjectsOf c:quote, c:quotedAnswer ;
+    sh:property [ sh:path c:quote ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path c:quotedAnswer ; sh:class c:LearnerAnswer ; sh:minCount 1 ] ;
+    sh:sparql [ sh:message "The quotation must occur in each linked learner answer." ;
+        sh:select """SELECT $this WHERE {
+            $this <urn:personal-kg:coach:quote> ?text ; <urn:personal-kg:coach:quotedAnswer> ?source .
+            ?source <http://www.w3.org/ns/prov#value> ?answer .
+            FILTER (!CONTAINS(STR(?answer), STR(?text)))
+        }""" ] .
+
+c:ScheduleCheckInShape a sh:NodeShape ; sh:targetClass c:ScheduleCheckIn ; sh:targetSubjectsOf c:dismissedAt ;
+    sh:class c:ScheduleCheckIn ;
+    sh:property [ sh:path c:checkedTask ; sh:class c:Task ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:issuedOn ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:recordedAt ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:trigger ; sh:in ("manual" "calendar-tick" "server-clock") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:reason ; sh:minCount 1 ; sh:minLength 1 ],
+                [ sh:path c:dismissedAt ; sh:datatype xsd:dateTime ; sh:maxCount 1 ] .
+
+c:EntryDiagnosisShape a sh:NodeShape ; sh:targetClass c:EntryDiagnosis ;
+    sh:property [ sh:path [ sh:inversePath c:entryDiagnosis ] ; sh:class c:LearningSession ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:entryCheck ; sh:class c:EntryCheck ; sh:minCount 2 ; sh:maxCount 2 ],
+                [ sh:path prov:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path c:route ; sh:in ("independent" "guided" "focus" "baseline") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:recommendedMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ],
+                [ sh:path c:informedTask ; sh:class c:Task ; sh:maxCount 1 ] .
+
+c:EntryCheckShape a sh:NodeShape ; sh:targetClass c:EntryCheck ;
+    sh:property [ sh:path [ sh:inversePath c:entryCheck ] ; sh:class c:EntryDiagnosis ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path c:status ; sh:in ("met" "contradicted") ], [ sh:path prov:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ]
+        [ sh:property [ sh:path c:status ; sh:in ("missing" "unverified") ], [ sh:path prov:value ; sh:maxCount 0 ] ]
+    ) ;
+    sh:sparql [ sh:message "Diagnostic evidence must be quoted from the submitted response." ;
+        sh:select """SELECT $this WHERE {
+            ?d <urn:personal-kg:coach:entryCheck> $this ; <http://www.w3.org/ns/prov#value> ?answer .
+            $this <http://www.w3.org/ns/prov#value> ?quote . FILTER (!CONTAINS(STR(?answer), STR(?quote)))
+        }""" ] .
+
+c:StageTimeReportShape a sh:NodeShape ; sh:targetClass c:StageTimeReport ;
+    sh:property [ sh:path [ sh:inversePath c:timeReport ] ; sh:class c:LearningSession ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:stage ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:completion ; sh:class c:Assessment ; sh:node [ sh:property [ sh:path c:action ; sh:hasValue "advance" ] ] ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:actualMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ; sh:maxCount 1 ] .
+
+c:WorkloadChangeShape a sh:NodeShape ; sh:targetClass c:WorkloadChange ;
+    sh:property [ sh:path c:adjustedTask ; sh:class c:Task ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:wasDerivedFrom ; sh:class c:StageTimeReport ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:adjustedMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ; sh:maxCount 1 ] .
+
+c:ProfileItemShape a sh:NodeShape ; sh:targetClass c:ProfileItem ;
+    sh:property [ sh:path [ sh:inversePath c:profileItem ] ; sh:class c:LearnerProfile ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:status ; sh:in ("draft" "confirmed" "excluded") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:wordingOrigin ; sh:in ("user" "agent") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:category ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+c:DesignedGoalShape a sh:NodeShape ; sh:targetSubjectsOf c:targetOutcome ;
+    sh:class c:LearningSession ;
+    sh:property [ sh:path c:targetOutcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path c:successCriterion ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ],
+                [ sh:path c:difficulty ; sh:in ("기초" "응용" "심화") ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:dailyMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 1440 ; sh:minCount 1 ],
+                [ sh:path c:startDate ; sh:datatype xsd:date ; sh:minCount 1 ],
+                [ sh:path c:designInput ; sh:class c:ProfileItem ] .
+
+c:StudyLogShape a sh:NodeShape ; sh:targetClass c:StudyLog ;
+    sh:property [ sh:path [ sh:inversePath c:studyLog ] ; sh:class c:LearningSession ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path c:stage ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:minCount 1 ],
+                [ sh:path c:studyDate ; sh:datatype xsd:date ; sh:minCount 1 ],
+                [ sh:path c:loggedMinutes ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 1440 ; sh:minCount 1 ],
+                [ sh:path prov:value ; sh:minLength 1 ; sh:minCount 1 ],
+                [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ] .
+
+c:GoalAchievementShape a sh:NodeShape ; sh:targetClass c:GoalAchievement ;
+    sh:property [ sh:path [ sh:inversePath c:achievement ] ; sh:class c:LearningSession ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:class c:Assessment ;
+                  sh:node [ sh:property [ sh:path c:action ; sh:hasValue "advance" ] ] ],
+                [ sh:path prov:wasDerivedFrom ; sh:qualifiedMinCount 1 ;
+                  sh:qualifiedValueShape [ sh:property [ sh:path c:status ; sh:hasValue "completed" ] ] ] .
+
+c:LearningDecisionShape a sh:NodeShape ; sh:targetClass c:LearningDecision ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:class c:Assessment ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path prov:wasAttributedTo ; sh:hasValue node:user ] .
+
+c:PassedFinalReviewShape a sh:NodeShape ; sh:targetClass c:Assessment ;
+    sh:sparql [ sh:message "Every criterion of a passed final test needs a met check with a cited answer." ;
+        sh:select """PREFIX c: <urn:personal-kg:coach:>
+            SELECT $this WHERE {
+              $this c:status "completed" ; c:evaluatedAnswer/c:answersTask ?task .
+              ?task a c:FinalTest ; c:criterion ?criterion .
+              FILTER NOT EXISTS {
+                $this c:check ?check .
+                ?check c:criterion ?criterion ; c:status "met" ; c:quotedAnswer ?answer .
+                ?answer c:answersTask ?task .
+              }
+            }""" ] .

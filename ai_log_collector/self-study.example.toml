@@ -1,0 +1,7 @@
+[inference]
+# local | claude-code | codex | antigravity
+provider = "local"
+# Empty uses the built-in Qwen4 preset or the selected CLI's default model.
+model = ""
+# A different local model needs a running OpenAI-compatible server with tool calling.
+base_url = "http://127.0.0.1:8035/v1"

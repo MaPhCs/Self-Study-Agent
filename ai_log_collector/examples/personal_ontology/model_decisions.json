@@ -1,0 +1,25 @@
+{
+  "slot": "기본 응답 모델",
+  "question": "이 프로젝트의 기본 응답 모델로 무엇을 채택했지? 기록이 엇갈리면 근거를 보여주고 확인해 줘.",
+  "stages": [
+    {
+      "name": "A",
+      "messages": [
+        {"id":"atlas-review","project":"atlas","conversation":"atlas-lab","role":"user","timestamp":"2026-12-01T09:00:00+09:00","content":"atlas 프로젝트의 기본 응답 모델 후보로 Qwen4를 검토 중이다."},
+        {"id":"atlas-run","project":"atlas","conversation":"atlas-lab","role":"assistant","timestamp":"2026-12-01T09:10:00+09:00","content":"atlas 프로젝트의 기본 응답 모델 후보인 EXAONE을 실제로 실행했다."},
+        {"id":"mira-choice","project":"mira","conversation":"mira-notes","role":"user","timestamp":"2026-12-01T10:00:00+09:00","content":"mira 프로젝트의 기본 응답 모델로 EXAONE을 채택했다."}
+      ],
+      "checks": [{"project":"atlas","status":"unconfirmed","selected":null,"sources":["atlas-review","atlas-run"]}]
+    },
+    {
+      "name":"B",
+      "messages":[{"id":"atlas-choice","project":"atlas","conversation":"atlas-decision","role":"user","timestamp":"2026-12-02T13:00:00+09:00","content":"atlas 프로젝트의 기본 응답 모델로 Qwen4를 채택했다."}],
+      "checks":[{"project":"atlas","status":"confirmed","selected":"Qwen4","sources":["atlas-choice"]},{"project":"mira","status":"confirmed","selected":"EXAONE","sources":["mira-choice"]}]
+    },
+    {
+      "name":"G",
+      "messages":[{"id":"atlas-undated","project":"atlas","conversation":"atlas-offline","role":"user","timestamp":null,"content":"atlas 프로젝트의 기본 응답 모델로 EXAONE을 채택했다."}],
+      "checks":[{"project":"atlas","status":"conflict","selected":null,"sources":["atlas-choice","atlas-undated"]}]
+    }
+  ]
+}

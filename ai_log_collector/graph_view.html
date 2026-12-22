@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>개인 지식그래프</title>
+<style>
+:root{color-scheme:light;--ink:#172e30;--muted:#50696a;--line:#cedbd5;--teal:#086558;--paper:#fff;--bg:#f6f8f4;font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink)} h1,h2,h3,p{margin:0} button,input,select{font:inherit;color:inherit} button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #168c7b;outline-offset:2px}
+header{background:#133c3b;color:#f4fcf8;padding:23px max(4vw,20px);display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.055em}header p{color:#c7e5d9;font-variant-numeric:tabular-nums}
+main{max-width:1530px;margin:auto;padding:24px max(3vw,16px);display:grid;grid-template-columns:minmax(220px,26%) minmax(0,1fr);gap:20px;align-items:start}
+section,.library{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}h2{font-size:19px;letter-spacing:-.035em}h3{font-size:16px}
+.library,.panel{padding:18px}.library label,.tools label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:650}
+input,select{width:100%;padding:8px 10px;background:#fff;border:1px solid #aebfb9;border-radius:7px;min-width:0;color:var(--ink)}input{font-size:15px}.library label{margin-top:12px}
+.list{display:grid;gap:3px;margin:12px 0}.entry{display:block;text-align:left;border:1px solid transparent;border-radius:7px;background:white;padding:6px 8px;width:100%}.entry:hover,.neighbor:hover{background:#eff6f2;border-color:#8fa9a0}.entry[aria-current=true]{background:#e6f3ed;border-color:#6a998b}
+.type{color:var(--muted);font-weight:650;font-size:12px;display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:100%;background:var(--accent,#507773);flex:none}
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600;line-height:1.4;margin-top:3px}
+.entry .name{-webkit-line-clamp:1;font-size:14px}.right{display:grid;gap:16px}.bar,.pager{display:flex;align-items:center;justify-content:space-between;gap:9px}.bar{margin-bottom:13px}.pager{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.pager .actions{display:flex;gap:5px}
+.action{border:1px solid #bccbc5;background:white;padding:5px 10px;border-radius:6px;font-size:13px}.action:disabled{cursor:default;opacity:.45}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.tools label{display:flex;align-items:center;gap:7px}.tools select{width:auto;max-width:175px}
+.map{position:relative;isolation:isolate;background-color:#f5f8f4;background-image:radial-gradient(#c8d5cd .8px,transparent .8px);background-size:14px 14px;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:clamp(33px,5vw,90px);padding:16px;min-height:197px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}.neighbors{display:grid;gap:8px}.anchor,.neighbor{border:1px solid #adc0b7;border-radius:9px;padding:9px 12px;text-align:left;min-width:0;background:white}.anchor{border:2px solid #297264;background:#e4f1eb}.anchor .name{font-size:17px;-webkit-line-clamp:4}.neighbor .rel{display:block;font-size:11px;color:#3e6960}.neighbor .name{font-size:13px;-webkit-line-clamp:2}
+.meta,.note{color:var(--muted);font-size:13px}.meta{margin-top:4px}.summary{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.evidence{padding:12px 14px;margin-top:10px;background:#f4f7f3;border-left:3px solid #549b84;border-radius:4px}.evidence blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+#detail-title{margin:7px 0;font-size:18px;overflow-wrap:anywhere}.source-id{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}details{margin-top:7px;color:var(--muted);font-size:13px}summary{cursor:pointer}
+.empty{color:var(--muted);padding:12px 0;font-size:14px}.evidence-heading{margin-top:14px}
+@media(max-width:850px){main{gap:12px;padding:14px;grid-template-columns:220px minmax(0,1fr)}.library,.panel{padding:14px}.tools{align-items:flex-start;flex-wrap:wrap}.map{padding:10px}}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column;gap:2px;padding:16px}main{grid-template-columns:1fr}.list{max-height:125px;overflow:auto}.tools{gap:6px}.map{gap:24px;padding:9px}.anchor,.neighbor{padding:7px}.bar{margin-bottom:8px}.pager{flex-wrap:wrap}}
+</style>
+<header><h1>개인 지식그래프</h1><p id="totals"></p></header>
+<main>
+<aside class="library"><h2>노드 찾기</h2>
+<label>검색<input id="search" type="search" placeholder="대화 제목, 주제, 기록 또는 ID"></label>
+<label>노드 유형<select id="kind"><option value="">모든 유형</option></select></label>
+<div id="rdf-options" hidden><label>트리플 출처<select id="layer"><option value="">전체</option><option value="asserted">기록된 데이터</option><option value="inferred">OWL 추론</option><option value="ontology">온톨로지 정의</option><option value="learning" hidden>학습 이력</option></select></label><button id="last-assessment" class="action" hidden>최근 학습 판정 열기</button> <a id="learning-download" hidden href="./learning.ttl" download="learning.ttl">학습 이력 Turtle 저장</a></div>
+<div id="results" class="list" aria-label="검색 결과"></div>
+<div class="pager"><span id="list-count" role="status"></span><div class="actions"><button class="action" id="list-prev">이전 결과</button><button class="action" id="list-next">다음 결과</button></div></div></aside>
+<div class="right">
+<section class="panel"><div class="bar"><h2>관계 지도</h2><button class="action" id="back">이전 선택</button></div>
+<div class="tools"><label>연결<select id="relation" aria-label="표시할 관계"></select></label><div class="pager"><span id="edge-count"></span><div class="actions"><button class="action" id="edge-prev" aria-label="이전 연결">‹</button><button class="action" id="edge-next" aria-label="다음 연결">›</button></div></div></div>
+<div id="map" class="map"><canvas id="lines" aria-hidden="true"></canvas><div id="anchor" class="anchor"></div><div id="neighbors" class="neighbors" aria-label="선택한 노드에 연결된 노드"></div></div></section>
+<section class="panel"><h2>선택 정보</h2><div id="detail"></div></section>
+</div></main>
+<script type="application/json" id="payload">__GRAPH_PAYLOAD__</script>
+<script>
+"use strict";
+const graph = JSON.parse(document.querySelector("#payload").textContent);
+const layers = {asserted:"기록된 데이터",inferred:"OWL 추론",ontology:"온톨로지 정의",learning:"학습 이력"};
+const byId = new Map(graph.nodes.map(n => [n.id,n]));
+const edges = new Map(graph.nodes.map(n => [n.id,[]]));
+for (const edge of graph.edges) {
+  edges.get(edge.source).push({edge, peer:edge.target, out:true});
+  edges.get(edge.target).push({edge, peer:edge.source, out:false});
+}
+const kinds = {statement:"추출 기록",concept:"공통 개념",topic:"세부 주제",conversation:"대화",message:"원문 발언",actor:"발화자"};
+if (graph.rdf) {
+  for (const kind of Object.keys(kinds)) delete kinds[kind];
+  for (const kind of [...new Set(graph.nodes.map(n=>n.kind))].sort()) kinds[kind]=kind;
+  document.querySelector("h1").textContent=document.title="RDF 그래프 탐색기";
+  document.querySelector("#rdf-options").hidden=false;
+  const hasLearning=Object.hasOwn(graph.rdf.counts,"learning");
+  document.querySelector('#layer option[value="learning"]').hidden=!hasLearning;
+  document.querySelector("#learning-download").hidden=!hasLearning;
+  const latest=graph.rdf.lastAssessment;
+  if (latest) {
+    const button=document.querySelector("#last-assessment");button.hidden=false;
+    button.onclick=()=>{document.querySelector("#layer").value="learning";choose(latest);};
+  }
+}
+const categories = {request:"요청",decision:"결정",constraint:"제약",proposal:"제안",reported_result:"보고된 결과",open_question:"열린 질문"};
+const roles = {user:"사용자",assistant:"ChatGPT"};
+const relations = {authored_by:"작성자",in_conversation:"소속 대화",discusses_topic:"대화 주제",mentions_topic:"언급한 주제",names_concept:"공통 개념",mentions_concept:"언급한 개념",supported_by:"원문 근거",requested:"요청",decided:"결정",specified_constraint:"제약 명시",records_proposal:"제안 기록",records_result:"결과 기록",records_open_question:"질문 기록"};
+const colors = {statement:"#087761",conversation:"#98652b",message:"#366fa3",concept:"#84579c",topic:"#68770d",actor:"#a04e63"};
+const $ = id => document.getElementById(id);
+function el(tag,cls,text) {
+  const node=document.createElement(tag);
+  if (cls) node.className=cls;
+  if (text != null) node.textContent=text;
+  return node;
+}
+function typeOf(n) {return categories[n.category] || kinds[n.kind] || n.kind;}
+function typeTag(n) {
+  const tag=el("span","type");
+  const dot=el("i","dot");dot.style.setProperty("--accent",colors[n.kind] || "#526969");
+  tag.append(dot,document.createTextNode(typeOf(n)));return tag;
+}
+function evidenceLinks(n) {return edges.get(n.id).filter(x => x.edge.predicate==="supported_by");}
+function titleOf(n) {
+  if (n.label) return n.label;
+  if (n.kind==="message") return (roles[n.role] || n.role)+" 발언 · "+(n.timestamp || "").slice(0,10)+" · "+n.id.slice(0,7);
+  return n.id;
+}
+function readableCount(n) {return n.toLocaleString("ko-KR");}
+const order = new Map(Object.keys(kinds).map((k,i) => [k,i]));
+const catalog = [...graph.nodes].sort((a,b) => order.get(a.kind)-order.get(b.kind) ||
+  (b.date || b.timestamp || "").localeCompare(a.date || a.timestamp || "") || titleOf(a).localeCompare(titleOf(b),"ko"));
+const searchText = new Map(catalog.map(n => [n.id,[titleOf(n),n.detail,n.id,n.term,n.native_id,typeOf(n),roles[n.role]].filter(Boolean).join(" ").toLowerCase()]));
+let selected=null, listPage=0, edgePage=0, selectedRelation="", trail=[];
+const listSize=8, edgeSize=4;
+function pager(prefix, page, size, count) {
+  $(prefix+"-prev").disabled=page===0;
+  $(prefix+"-next").disabled=(page+1)*size>=count;
+  $(prefix+"-count").textContent=count ? (page*size+1)+"–"+Math.min((page+1)*size,count)+" / "+readableCount(count) : "0개";
+}
+function renderList() {
+  const query=$("search").value.trim().toLowerCase(), kind=$("kind").value;
+  const hits=catalog.filter(n => (!kind || n.kind===kind) && searchText.get(n.id).includes(query));
+  const list=$("results");list.replaceChildren();
+  for (const n of hits.slice(listPage*listSize,(listPage+1)*listSize)) {
+    const b=el("button","entry");b.title=titleOf(n);b.setAttribute("aria-current",String(n.id===selected));
+    b.append(typeTag(n),el("span","name",titleOf(n)));b.onclick=()=>choose(n.id);list.append(b);
+  }
+  if (!hits.length) list.append(el("p","empty","일치하는 노드가 없습니다."));
+  pager("list",listPage,listSize,hits.length);
+}
+const studyPaths = {
+  "out coach:designInput":"설계에 사용한 WhoAmI 항목", "in coach:designInput":"이 항목을 사용한 학습 계획",
+  "out coach:originalDraftSource":"수정 전 초안에 사용한 발언", "in coach:originalDraftSource":"초안 이후 수정된 자기소개 항목",
+  "out coach:profileItem":"자기소개 항목", "in coach:profileItem":"항목을 저장한 판본",
+  "out coach:basedOnProfile":"학습 방향 선택 당시의 자기소개", "in coach:basedOnProfile":"이 판본에서 만든 계획",
+  "out coach:chosenFromItem":"방향 선택의 근거 항목", "in coach:chosenFromItem":"이 항목에서 선택한 계획",
+  "out coach:checkedTask":"예정일을 확인한 과제", "in coach:checkedTask":"이 과제의 일정 점검",
+  "out coach:entryDiagnosis":"시작 전 진단", "in coach:entryDiagnosis":"진단을 받은 계획",
+  "out coach:entryCheck":"진단 기준별 근거", "in coach:entryCheck":"이 기준을 점검한 진단",
+  "out coach:timeReport":"회차별 시간 기록", "in coach:timeReport":"이 시간을 기록한 계획",
+  "out coach:completion":"회차를 통과한 판정", "in coach:completion":"통과 후 기록한 시간",
+  "out coach:adjustedTask":"분량을 조정한 과제", "in coach:adjustedTask":"적용한 시간 조정",
+  "out prov:wasRevisionOf":"수정 전 기록", "in prov:wasRevisionOf":"수정한 기록",
+  "out coach:informedTask":"권장안을 채택한 첫 과제", "in coach:informedTask":"첫 과제를 제안한 진단",
+  "in coach:nextTask":"이 과제를 준비한 판정", "out coach:evaluatedAnswer":"판정에 제출한 답안",
+  "out coach:nextTask":"판정 후 준비한 과제", "out coach:check":"기준별 판정",
+  "out coach:quotedAnswer":"인용이 확인된 답안", "out coach:answersTask":"제출 당시 과제",
+  "out coach:task":"계획의 과제", "in coach:task":"소속 학습 계획", "out prov:wasDerivedFrom":"판단의 원본 근거", "in prov:wasDerivedFrom":"이 기록을 바탕으로 한 결정",
+  "out coach:criterion":"적용한 기준", "in coach:evaluatedAnswer":"이 답안의 판정"
+};
+const studyFields = {"coach:targetOutcome":"결과물","coach:successCriterion":"성공 기준","coach:difficulty":"목표 난이도","coach:dailyMinutes":"학습일당 확보 시간(분)","coach:designReason":"설계 이유","coach:startDate":"계획 기준일","coach:draftExcerpt":"수정 전 초안의 인용","coach:evidenceText":"대화 원문 인용","coach:wordingOrigin":"항목 작성자","coach:category":"분류","coach:plannedMinutes":"예정 시간(분)","coach:actualMinutes":"직접 기록한 시간(분)","coach:adjustedMinutes":"조정 후 시간(분)","coach:issuedOn":"점검일","coach:trigger":"점검 경로","coach:dismissedAt":"점검을 닫은 시각","coach:quote":"판단 근거 인용","prov:value":"제출한 답안","coach:reason":"판정 이유",
+  "coach:status":"상태","coach:action":"다음 행동","coach:prompt":"과제 질문","coach:orders":"제시한 주문 수량"};
+function rdfDetails(n, d) {
+  const layer=$("layer").value;
+  d.append(el("code","source-id",n.term));
+  if (n.kind.startsWith("coach:") && (!layer || layer==="learning")) {
+    const neighbors=edges.get(n.id).filter(x=>x.edge.layer==="learning" && studyPaths[groupKey(x)]);
+    if (neighbors.length) {
+      d.append(el("h3","evidence-heading","판단 근거 따라가기"));
+      const links=el("div","list");
+      for (const x of neighbors) {
+        const path = n.kind === "coach:LearningSession" && groupKey(x) === "out prov:wasDerivedFrom" ? "학습 질문의 원문" : studyPaths[groupKey(x)];
+        const b=el("button","entry",path+" · "+titleOf(byId.get(x.peer)));
+        b.onclick=()=>choose(x.peer);links.append(b);
+      }
+      d.append(links);
+    }
+  }
+  if (n.excerpt) {
+    const box=el("div","evidence");
+    box.append(el("h3",null,"추천에 사용한 사용자 발언"),el("blockquote",null,n.excerpt));
+    d.append(box);
+  }
+  const attrs=n.attributes.filter(a=>!layer || a.layer===layer);
+  const heading=el("h3","evidence-heading","리터럴 속성 · "+attrs.length+"개");
+  d.append(heading);
+  for (const a of attrs) {
+    const box=el("div","evidence");
+    box.append(el("strong",null,studyFields[a.predicate] ? studyFields[a.predicate]+" · "+a.predicate : a.predicate),el("span","meta"," · "+layers[a.layer]),el("p","summary",a.value));
+    d.append(box);
+  }
+}
+function showDetail(n) {
+  const d=$("detail");d.replaceChildren();const h=el("h3",null,titleOf(n));h.id="detail-title";d.append(h);
+  d.append(el("div","meta",[typeOf(n),n.status==="draft"?"모델 추출 초안":"",n.timestamp || n.date].filter(Boolean).join(" · ")));
+  if (n.detail) d.append(el("p","summary",n.detail));
+  const id=el("details");id.append(el("summary",null,"노드 ID"),el("p","source-id",n.id));d.append(id);
+  if (graph.rdf) {rdfDetails(n,d);return;}
+  if (n.kind!=="statement" && n.kind!=="message") return;
+  const uniqueChunks=new Map(evidenceLinks(n).map(({edge})=>[edge.chunk_id,edge]));
+  const links=[...uniqueChunks.values()];
+  d.append(el("h3","evidence-heading","근거 발언 · "+links.length+"구간"));
+  if (!links.length) d.append(el("p","note","이 노드에 연결된 근거 구간이 없습니다."));
+  for (const edge of links) {
+    const msg=byId.get(edge.target), excerpt=graph.excerpts[edge.chunk_id], box=el("div","evidence");
+    const conv=edges.get(msg.id).find(x=>x.out && x.edge.predicate==="in_conversation");
+    box.append(el("div","type",[roles[msg.role] || msg.role,(msg.timestamp || "").slice(0,10),conv && titleOf(byId.get(conv.peer))].filter(Boolean).join(" · ")));
+    if (excerpt) {
+      const trimmed=Array.from(excerpt.text).length < excerpt.length;
+      box.append(el("blockquote",null,excerpt.text+(trimmed?"…":"")));
+      if (trimmed) box.append(el("div","note","근거 구간 앞부분 표시 · 전체 "+readableCount(excerpt.length)+"자"));
+    } else box.append(el("p","note","이 스냅샷에 해당 원문 발췌가 없습니다."));
+    const source=el("details");source.append(el("summary",null,"근거 위치"),el("p","source-id","구간 ID "+edge.chunk_id),
+      el("p","source-id","메시지 ID "+msg.id),el("p","note","원문 문자 범위 ["+edge.text_range.join(", ")+")"));box.append(source);d.append(box);
+  }
+}
+function groupKey(x) {return (x.out?"out ":"in ")+x.edge.predicate;}
+function groupName(x) {return (x.out?"나가는 · ":"들어오는 · ")+(relations[x.edge.predicate] || x.edge.predicate);}
+function draw() {
+  const canvas=$("lines"), board=$("map");
+  if (!canvas) return;
+  const bounds=canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const ratio=window.devicePixelRatio || 1;
+  canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);
+  const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);ctx.strokeStyle="#659084";ctx.fillStyle="#49766b";ctx.lineWidth=1.5;
+  const a=$("anchor").getBoundingClientRect(), ax=a.right-bounds.left, ay=(a.top+a.bottom)/2-bounds.top;
+  for(const node of board.querySelectorAll(".neighbor")) {
+    const b=node.getBoundingClientRect(), bx=b.left-bounds.left, by=(b.top+b.bottom)/2-bounds.top, mid=(ax+bx)/2;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.bezierCurveTo(mid,ay,mid,by,bx,by);ctx.stroke();
+    const out=node.dataset.direction==="out", x=out?bx:ax, y=out?by:ay, dir=out?1:-1;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dir*7,y-3.5);ctx.lineTo(x-dir*7,y+3.5);ctx.closePath();ctx.fill();
+  }
+}
+function renderMap() {
+  const n=byId.get(selected), layer=$("layer").value;
+  const neighbors=layer ? edges.get(selected).filter(x=>x.edge.layer===layer) : edges.get(selected);
+  const options=$("relation");options.replaceChildren(new Option("모든 관계",""));
+  const counts=new Map();
+  for (const x of neighbors) {const k=groupKey(x);counts.set(k,(counts.get(k)||0)+1);}
+  for (const [key,count] of counts) {
+    const first=neighbors.find(x=>groupKey(x)===key);options.add(new Option(groupName(first)+" ("+count+")",key));
+  }
+  options.value=selectedRelation;
+  const choices=neighbors.filter(x=>!selectedRelation || groupKey(x)===selectedRelation);
+  const a=$("anchor");a.replaceChildren(typeTag(n),el("span","name",titleOf(n)),el("div","meta",(layer?"선택 출처의 연결 ":"전체 연결 ")+readableCount(neighbors.length)+"개"));
+  const list=$("neighbors");list.replaceChildren();
+  for (const x of choices.slice(edgePage*edgeSize,(edgePage+1)*edgeSize)) {
+    const peer=byId.get(x.peer), b=el("button","neighbor");b.dataset.direction=x.out?"out":"in";b.title=titleOf(peer);
+    b.append(el("span","rel",groupName(x)+(x.edge.layer?" · "+layers[x.edge.layer]:"")),typeTag(peer),el("span","name",titleOf(peer)));
+    b.onclick=()=>choose(peer.id);list.append(b);
+  }
+  if (!choices.length) list.append(el("p","empty","표시할 연결이 없습니다."));
+  pager("edge",edgePage,edgeSize,choices.length);$("back").disabled=!trail.length;requestAnimationFrame(draw);
+}
+function choose(id, remember=true) {
+  if (!byId.has(id)) return;
+  if (remember && selected && selected!==id) trail.push(selected);
+  const n=byId.get(id);selected=id;edgePage=0;
+  selectedRelation=n.kind==="statement" && evidenceLinks(n).length ? "out supported_by" : "";
+  renderList();renderMap();showDetail(n);
+}
+for (const kind of Object.keys(kinds)) $("kind").add(new Option(kinds[kind],kind));
+$("layer").onchange=()=>{selectedRelation="";edgePage=0;if(selected){renderMap();showDetail(byId.get(selected));}};
+$("search").oninput=$("kind").onchange=()=>{listPage=0;renderList();};
+$("list-prev").onclick=()=>{listPage--;renderList();};$("list-next").onclick=()=>{listPage++;renderList();};
+$("edge-prev").onclick=()=>{edgePage--;renderMap();};$("edge-next").onclick=()=>{edgePage++;renderMap();};
+$("relation").onchange=()=>{selectedRelation=$("relation").value;edgePage=0;renderMap();};
+$("back").onclick=()=>choose(trail.pop(),false);
+new ResizeObserver(draw).observe($("map"));
+$("totals").textContent="대화 "+readableCount(catalog.filter(n=>n.kind==="conversation").length)+"개 · 노드 "+readableCount(catalog.length)+"개 · 관계 "+readableCount(graph.edges.length)+"개";
+let first=catalog.find(n=>n.category==="request" && /학습|공부|연습/.test(n.label)) || catalog[0];
+if (graph.rdf) {
+  const counts=graph.rdf.counts;
+  $("totals").textContent=Object.entries(layers).filter(([key])=>Object.hasOwn(counts,key)).map(([key,name])=>name+" "+readableCount(counts[key])+"개").join(" · ");
+  let linked="";
+  try {linked=decodeURIComponent(location.hash.slice(1));} catch {}
+  first=byId.get(linked) || byId.get(graph.rdf.start) || first;
+}
+if(first) choose(first.id);else {
+  renderList();pager("edge",0,edgeSize,0);$("map").replaceChildren(el("p","empty","그래프에 노드가 없습니다."));
+  $("back").disabled=true;$("relation").disabled=true;
+}
+</script>
+</html>

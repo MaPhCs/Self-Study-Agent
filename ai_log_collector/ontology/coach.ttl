@@ -1,0 +1,65 @@
+@prefix c: <urn:personal-kg:coach:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:personal-kg:coach-ontology> a owl:Ontology ; rdfs:label "학습 시도와 판정"@ko .
+c:LearningSession a owl:Class ; rdfs:label "학습 계획"@ko .
+c:Task a owl:Class ; rdfs:label "학습 과제"@ko .
+c:LearnerAnswer a owl:Class ; rdfs:label "학습자의 답안"@ko .
+c:Assessment a owl:Class ; rdfs:label "코치의 판정"@ko .
+c:Criterion a owl:Class ; rdfs:label "회차 통과 기준"@ko .
+c:CriterionCheck a owl:Class ; rdfs:label "기준별 판정"@ko .
+c:task a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:Task .
+c:answersTask a owl:ObjectProperty ; rdfs:domain c:LearnerAnswer ; rdfs:range c:Task .
+c:evaluatedAnswer a owl:ObjectProperty ; rdfs:domain c:Assessment ; rdfs:range c:LearnerAnswer .
+c:nextTask a owl:ObjectProperty ; rdfs:domain c:Assessment ; rdfs:range c:Task .
+c:check a owl:ObjectProperty ; rdfs:domain c:Assessment ; rdfs:range c:CriterionCheck .
+c:criterion a owl:ObjectProperty ; rdfs:range c:Criterion .
+c:quotedAnswer a owl:ObjectProperty ; rdfs:range c:LearnerAnswer .
+c:quote a owl:DatatypeProperty ; rdfs:label "학습자 답안에서 확인한 연속 인용"@ko .
+c:ScheduleCheckIn a owl:Class ; rdfs:label "학습 일정 점검"@ko .
+c:checkedTask a owl:ObjectProperty ; rdfs:domain c:ScheduleCheckIn ; rdfs:range c:Task .
+c:questionOrigin a owl:DatatypeProperty ; rdfs:domain c:LearningSession ; rdfs:label "학습 질문의 입력 경로"@ko .
+c:matchedTerm a owl:DatatypeProperty ; rdfs:domain c:LearningSession ; rdfs:label "선택한 단원과 직접 질문을 연결한 표현"@ko .
+c:EntryDiagnosis a owl:Class ; rdfs:label "계획 채택 전 진단"@ko .
+c:EntryCheck a owl:Class ; rdfs:label "진단 기준별 점검"@ko .
+c:entryDiagnosis a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:EntryDiagnosis .
+c:entryCheck a owl:ObjectProperty ; rdfs:domain c:EntryDiagnosis ; rdfs:range c:EntryCheck .
+c:informedTask a owl:ObjectProperty ; rdfs:domain c:EntryDiagnosis ; rdfs:range c:Task .
+c:recommendedMinutes a owl:DatatypeProperty ; rdfs:label "진단 당시 첫 회차 권장 시간(분)"@ko .
+c:recommendedPrompt a owl:DatatypeProperty ; rdfs:label "진단 당시 권장한 첫 문제"@ko .
+c:route a owl:DatatypeProperty ; rdfs:label "진단에 따른 시작 방식"@ko .
+
+c:StageTimeReport a owl:Class ; rdfs:label "학습자가 기록한 회차 시간"@ko .
+c:WorkloadChange a owl:Class ; rdfs:label "학습자가 적용한 분량 조정"@ko .
+c:timeReport a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:StageTimeReport .
+c:completion a owl:ObjectProperty ; rdfs:domain c:StageTimeReport ; rdfs:range c:Assessment .
+c:adjustedTask a owl:ObjectProperty ; rdfs:domain c:WorkloadChange ; rdfs:range c:Task .
+c:actualMinutes a owl:DatatypeProperty ; rdfs:domain c:StageTimeReport ; rdfs:label "직접 기록한 시간(분)"@ko .
+c:adjustedMinutes a owl:DatatypeProperty ; rdfs:domain c:WorkloadChange ; rdfs:label "조정 후 예정 시간(분)"@ko .
+
+c:LearnerProfile a owl:Class ; rdfs:label "학습자 자기소개 판본"@ko .
+c:ProfileItem a owl:Class ; rdfs:label "학습자 자기소개 항목"@ko .
+c:profileItem a owl:ObjectProperty ; rdfs:domain c:LearnerProfile ; rdfs:range c:ProfileItem .
+c:basedOnProfile a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:LearnerProfile .
+c:chosenFromItem a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:ProfileItem .
+c:originalDraftSource a owl:ObjectProperty ; rdfs:domain c:ProfileItem ; rdfs:label "수정 전 초안의 대화 출처"@ko .
+c:draftExcerpt a owl:DatatypeProperty ; rdfs:label "수정 전 초안의 원문 인용"@ko .
+c:designInput a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:ProfileItem ; rdfs:label "설계에 선택한 WhoAmI 항목"@ko .
+
+c:StudyLog a owl:Class ; rdfs:label "학습자가 작성한 학습 로그"@ko .
+c:GoalAchievement a owl:Class ; rdfs:label "단계별 점검으로 확인한 목표 달성"@ko .
+c:studyLog a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:StudyLog ; rdfs:label "학습 로그"@ko .
+c:achievement a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:GoalAchievement ; rdfs:label "목표 달성"@ko .
+c:loggedMinutes a owl:DatatypeProperty ; rdfs:label "로그에 기록한 시간(분)"@ko .
+c:studyDate a owl:DatatypeProperty ; rdfs:label "실제 학습일"@ko .
+c:studyOutcome a owl:DatatypeProperty ; rdfs:label "결과물 또는 관찰"@ko .
+c:PracticeSnapshot a owl:Class ; rdfs:label "계획 설계 시점의 학습 로그 요약"@ko .
+c:priorPractice a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:PracticeSnapshot ; rdfs:label "설계에 반영한 학습 로그"@ko .
+c:logCount a owl:DatatypeProperty ; rdfs:label "학습 로그 수"@ko .
+c:entryKey a owl:DatatypeProperty ; rdfs:label "참조한 로그 ID"@ko .
+
+c:FinalTest a owl:Class ; rdfs:subClassOf c:Task ; rdfs:label "최종 테스트"@ko .
+c:RemedialTask a owl:Class ; rdfs:subClassOf c:Task ; rdfs:label "보완 연습"@ko .
+c:LearningDecision a owl:Class ; rdfs:label "최종 검토 후 학습자의 선택"@ko .
+c:followupDecision a owl:ObjectProperty ; rdfs:domain c:LearningSession ; rdfs:range c:LearningDecision ; rdfs:label "후속 학습 선택"@ko .

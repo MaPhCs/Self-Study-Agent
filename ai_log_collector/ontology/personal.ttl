@@ -1,0 +1,66 @@
+@prefix kg: <urn:personal-kg:vocab:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:personal-kg:ontology> a owl:Ontology ;
+    owl:versionInfo "1" ; rdfs:label "개인 대화 기록 온톨로지"@ko .
+
+kg:Actor a owl:Class .
+kg:UserActor a owl:Class ; rdfs:subClassOf kg:Actor ; owl:disjointWith kg:AssistantActor .
+kg:AssistantActor a owl:Class ; rdfs:subClassOf kg:Actor .
+kg:Conversation a owl:Class .
+kg:Message a owl:Class .
+kg:Topic a owl:Class .
+kg:Concept a owl:Class .
+kg:EvidenceSpan a owl:Class ; rdfs:label "원문 발언의 근거 구간"@ko .
+kg:Export a owl:Class .
+kg:Statement a owl:Class ; rdfs:label "대화에서 추출한 기록 항목"@ko .
+kg:UserIntentRecord a owl:Class ; rdfs:subClassOf kg:Statement .
+kg:Request a owl:Class ; rdfs:subClassOf kg:UserIntentRecord .
+kg:LearningRequest a owl:Class ; rdfs:subClassOf kg:Request .
+kg:Decision a owl:Class ; rdfs:subClassOf kg:UserIntentRecord .
+kg:Constraint a owl:Class ; rdfs:subClassOf kg:UserIntentRecord .
+kg:Proposal a owl:Class ; rdfs:subClassOf kg:Statement .
+kg:ReportedResult a owl:Class ; rdfs:subClassOf kg:Statement .
+kg:OpenQuestion a owl:Class ; rdfs:subClassOf kg:Statement .
+[] a owl:AllDisjointClasses ; owl:members
+    ( kg:Request kg:Decision kg:Constraint kg:Proposal kg:ReportedResult kg:OpenQuestion ) .
+
+kg:requested a owl:ObjectProperty ; rdfs:domain kg:UserActor ; rdfs:range kg:Request .
+kg:decided a owl:ObjectProperty ; rdfs:domain kg:UserActor ; rdfs:range kg:Decision .
+kg:specified_constraint a owl:ObjectProperty ; rdfs:domain kg:UserActor ; rdfs:range kg:Constraint .
+kg:records_proposal a owl:ObjectProperty ; rdfs:domain kg:Conversation ; rdfs:range kg:Proposal .
+kg:records_result a owl:ObjectProperty ; rdfs:domain kg:Conversation ; rdfs:range kg:ReportedResult .
+kg:records_open_question a owl:ObjectProperty ; rdfs:domain kg:Conversation ; rdfs:range kg:OpenQuestion .
+kg:authored_by a owl:ObjectProperty ; rdfs:domain kg:Message ; rdfs:range kg:Actor .
+kg:in_conversation a owl:ObjectProperty ; rdfs:domain kg:Message ; rdfs:range kg:Conversation .
+kg:discusses_topic a owl:ObjectProperty ; rdfs:domain kg:Conversation ; rdfs:range kg:Topic .
+kg:mentions_topic a owl:ObjectProperty ; rdfs:domain kg:Statement ; rdfs:range kg:Topic .
+kg:names_concept a owl:ObjectProperty ; rdfs:domain kg:Topic ; rdfs:range kg:Concept .
+kg:mentions_concept a owl:ObjectProperty ; rdfs:domain kg:Statement ; rdfs:range kg:Concept .
+kg:cites a owl:ObjectProperty ; rdfs:domain kg:Statement ; rdfs:range kg:EvidenceSpan .
+kg:source_message a owl:ObjectProperty ; rdfs:domain kg:EvidenceSpan ; rdfs:range kg:Message .
+kg:supported_by a owl:ObjectProperty ; rdfs:domain kg:Statement ; rdfs:range kg:Message ;
+    owl:propertyChainAxiom ( kg:cites kg:source_message ) .
+kg:from_export a owl:ObjectProperty ; rdfs:domain kg:Conversation ; rdfs:range kg:Export .
+
+kg:chunk_id a owl:DatatypeProperty ; rdfs:domain kg:EvidenceSpan ; rdfs:range xsd:string .
+kg:start a owl:DatatypeProperty ; rdfs:domain kg:EvidenceSpan ; rdfs:range xsd:integer .
+kg:end a owl:DatatypeProperty ; rdfs:domain kg:EvidenceSpan ; rdfs:range xsd:integer .
+kg:native_id a owl:DatatypeProperty ; rdfs:range xsd:string .
+kg:node_id a owl:DatatypeProperty ; rdfs:domain kg:Message ; rdfs:range xsd:string .
+kg:part_indexes a owl:DatatypeProperty ; rdfs:domain kg:Message ; rdfs:range xsd:string ;
+    rdfs:comment "원문 parts 배열에서 가져온 인덱스들을 순서대로 담은 JSON 문자열"@ko .
+kg:role a owl:DatatypeProperty ; rdfs:domain kg:Message ; rdfs:range xsd:string .
+kg:timestamp a owl:DatatypeProperty ; rdfs:domain kg:Message ; rdfs:range xsd:dateTime .
+kg:zip_member a owl:DatatypeProperty ; rdfs:domain kg:Conversation ; rdfs:range xsd:string .
+kg:array_index a owl:DatatypeProperty ; rdfs:domain kg:Conversation ; rdfs:range xsd:integer .
+kg:detail a owl:DatatypeProperty ; rdfs:domain kg:Statement ; rdfs:range xsd:string .
+kg:date a owl:DatatypeProperty ; rdfs:domain kg:Statement ; rdfs:range xsd:date .
+kg:status a owl:DatatypeProperty ; rdfs:range xsd:string .
+kg:archive a owl:DatatypeProperty ; rdfs:domain kg:Export .
+kg:sha256 a owl:DatatypeProperty ; rdfs:domain kg:Export .
+kg:model a owl:DatatypeProperty ; rdfs:domain kg:Export .
+kg:model_revision a owl:DatatypeProperty ; rdfs:domain kg:Export .
+kg:extractor a owl:DatatypeProperty ; rdfs:domain kg:Export .

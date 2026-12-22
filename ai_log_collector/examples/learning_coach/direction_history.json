@@ -1,0 +1,7 @@
+[
+  {"conversation_id":"public-visual-chart","title":"차트 선택 연습","start":1797472800,
+   "turns":[{"id":"chart-request","role":"user","text":"저는 데이터 시각화를 배우고 싶어요. Tableau에서 항목별 수량을 어떤 차트로 비교하는지 알려 주세요."},
+            {"id":"chart-reply","role":"assistant","text":"표에서 항목 이름과 값을 먼저 찾아보는 연습을 제안합니다."}]},
+  {"conversation_id":"public-english-order","title":"영어 문장의 어순","start":1797386400,
+   "turns":[{"id":"order-request","role":"user","text":"영어 어순이 헷갈려요. 주어와 동사, 목적어를 배치하는 방법을 연습하고 싶어요."}]}
+]

@@ -1,0 +1,61 @@
+@prefix kg: <urn:personal-kg:vocab:> .
+@prefix node: <urn:personal-kg:node:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kg:StatementShape a sh:NodeShape ; sh:targetClass kg:Statement ;
+    sh:xone ( [ sh:class kg:Request ] [ sh:class kg:Decision ] [ sh:class kg:Constraint ]
+              [ sh:class kg:Proposal ] [ sh:class kg:ReportedResult ] [ sh:class kg:OpenQuestion ] ) ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path kg:status ; sh:hasValue "draft" ] ;
+    sh:property [ sh:path kg:cites ; sh:minCount 1 ; sh:class kg:EvidenceSpan ] ;
+    sh:property [ sh:path kg:supported_by ; sh:minCount 1 ; sh:class kg:Message ] ;
+    sh:property [ sh:path [ sh:alternativePath ( ( kg:supported_by kg:in_conversation )
+        [ sh:inversePath kg:records_proposal ] [ sh:inversePath kg:records_result ]
+        [ sh:inversePath kg:records_open_question ] ) ] ; sh:maxCount 1 ;
+        sh:message "기록 항목과 각 근거 발언은 같은 대화에 속해야 합니다."@ko ] ;
+    sh:property [ sh:path ( kg:cites kg:source_message ) ; sh:equals kg:supported_by ;
+        sh:message "직접 연결한 근거 발언은 인용 구간이 가리키는 발언과 일치해야 합니다."@ko ] .
+
+kg:UserEvidenceShape a sh:NodeShape ; sh:targetClass kg:UserIntentRecord ;
+    sh:property [ sh:path ( kg:cites kg:source_message kg:authored_by ) ; sh:hasValue node:user ;
+        sh:message "사용자의 요청·결정·제약에는 사용자가 직접 작성한 발언이 하나 이상 필요합니다."@ko ] .
+
+kg:RequestShape a sh:NodeShape ; sh:targetClass kg:Request ; sh:targetObjectsOf kg:requested ;
+    sh:class kg:Request ; sh:property [ sh:path [ sh:inversePath kg:requested ] ; sh:hasValue node:user ; sh:maxCount 1 ] .
+kg:DecisionShape a sh:NodeShape ; sh:targetClass kg:Decision ; sh:targetObjectsOf kg:decided ;
+    sh:class kg:Decision ; sh:property [ sh:path [ sh:inversePath kg:decided ] ; sh:hasValue node:user ; sh:maxCount 1 ] .
+kg:ConstraintShape a sh:NodeShape ; sh:targetClass kg:Constraint ; sh:targetObjectsOf kg:specified_constraint ;
+    sh:class kg:Constraint ; sh:property [ sh:path [ sh:inversePath kg:specified_constraint ] ; sh:hasValue node:user ; sh:maxCount 1 ] .
+kg:ProposalShape a sh:NodeShape ; sh:targetClass kg:Proposal ; sh:targetObjectsOf kg:records_proposal ;
+    sh:class kg:Proposal ; sh:property [ sh:path [ sh:inversePath kg:records_proposal ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Conversation ] .
+kg:ResultShape a sh:NodeShape ; sh:targetClass kg:ReportedResult ; sh:targetObjectsOf kg:records_result ;
+    sh:class kg:ReportedResult ; sh:property [ sh:path [ sh:inversePath kg:records_result ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Conversation ] .
+kg:QuestionShape a sh:NodeShape ; sh:targetClass kg:OpenQuestion ; sh:targetObjectsOf kg:records_open_question ;
+    sh:class kg:OpenQuestion ; sh:property [ sh:path [ sh:inversePath kg:records_open_question ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Conversation ] .
+
+kg:MessageShape a sh:NodeShape ; sh:targetClass kg:Message ;
+    sh:property [ sh:path kg:authored_by ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Actor ] ;
+    sh:property [ sh:path kg:role ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or ( [ sh:property [ sh:path kg:authored_by ; sh:hasValue node:user ],
+                          [ sh:path kg:role ; sh:hasValue "user" ] ]
+            [ sh:property [ sh:path kg:authored_by ; sh:hasValue node:assistant ],
+                          [ sh:path kg:role ; sh:hasValue "assistant" ] ] ) ;
+    sh:property [ sh:path kg:in_conversation ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Conversation ] ;
+    sh:property [ sh:path kg:native_id ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path kg:node_id ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path kg:part_indexes ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+kg:ConversationShape a sh:NodeShape ; sh:targetClass kg:Conversation ;
+    sh:property [ sh:path kg:from_export ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Export ] ;
+    sh:property [ sh:path kg:zip_member ; sh:minCount 1 ; sh:minLength 1 ] ;
+    sh:property [ sh:path kg:array_index ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kg:native_id ; sh:minCount 1 ; sh:minLength 1 ] .
+
+kg:SpanShape a sh:NodeShape ; sh:targetClass kg:EvidenceSpan ;
+    sh:property [ sh:path kg:source_message ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kg:Message ] ;
+    sh:property [ sh:path kg:chunk_id ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{64}$" ] ;
+    sh:property [ sh:path kg:start ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+        sh:minInclusive 0 ; sh:lessThan kg:end ] ;
+    sh:property [ sh:path kg:end ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
