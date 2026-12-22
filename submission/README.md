@@ -4,7 +4,7 @@
 
 지난 대화에서 학습자가 확인한 목표를 찾아, 가능한 시간에 맞춘 계획과 오늘 풀 점검 과제를 준비합니다. 채점 결과에서 어떤 답안 문장이 기준을 충족했는지 확인하고, 부족한 기준을 다시 연습하거나 다른 방향을 선택할 수 있습니다.
 
-[그림이 포함된 작품 설명서 · PDF 10쪽](guide.pdf) · [한국어 내레이션과 자막이 있는 시연 영상 · 2분 2초](demo.mp4) · [실행 기록 11건](evidence/events.json) · [검증한 소스 고정 커밋](https://github.com/MaPhCs/Self-Study-Agent/tree/351079050eabbe3b95ccfbbaf5fcc95a29fdf99c)
+[WhoAmI부터 체험하기](index.html) · [화면 사용 안내와 디자인 기준](UI.md) · [그림이 포함된 작품 설명서 · PDF 10쪽](guide.pdf) · [한국어 내레이션과 자막이 있는 시연 영상 · 2분 10초](demo.mp4) · [실행 기록 11건](evidence/events.json) · [검증한 소스 고정 커밋](https://github.com/MaPhCs/Self-Study-Agent/tree/c3879baaa6e110309cd626633e7eaacd0bceadf4)
 
 ![원문을 읽고 계획을 세워 달성 경험을 다시 반영하는 학습 흐름](figures/agent-flow.svg)
 
@@ -30,6 +30,10 @@ WhoAmI 초안에는 MCP `read_profile_evidence`, 학습 계획과 새 시험 설
 
 ## 재현과 범위
 
-소스 ZIP을 풀거나 고정 커밋을 복제하고 README를 따르세요. `python study.py init`으로 설정을 만들고 데이터는 서비스별 `chat-log` 폴더에 직접 옮깁니다. `setting.json`의 대화 출처와 모델 연결을 고른 뒤 `parse`, `build`, `serve`를 순서대로 실행합니다. 세 서비스의 합성 예제가 들어 있습니다. 기존 대화 수집·로컬 추론·RDF 자산에 학습자 확인, 학습 설계, 선제 점검, 재학습과 설정 기반 파싱을 연결했습니다. [고정판 설치·실행 안내](https://github.com/MaPhCs/Self-Study-Agent/blob/351079050eabbe3b95ccfbbaf5fcc95a29fdf99c/README.md)
+소스 ZIP을 풀거나 고정 커밋을 복제하고 README를 따르세요. `python study.py init`으로 설정을 만들고 데이터는 서비스별 `chat-log` 폴더에 직접 옮깁니다. `setting.json`의 대화 출처와 모델 연결을 고른 뒤 `parse`, `build`, `serve`를 순서대로 실행합니다. 세 서비스의 합성 예제가 들어 있습니다. 기존 대화 수집·로컬 추론·RDF 자산에 학습자 확인, 학습 설계, 선제 점검, 재학습과 설정 기반 파싱을 연결했습니다. [고정판 설치·실행 안내](https://github.com/MaPhCs/Self-Study-Agent/blob/c3879baaa6e110309cd626633e7eaacd0bceadf4/README.md)
 
-Linux의 새 복제본에서 공개판 테스트 72개와 프런트엔드 빌드를 확인했습니다. API 경로는 로컬 OpenAI 호환 서버로 확인했으며, Claude Code의 인증된 추론과 Antigravity 실기동, Windows·macOS 네이티브 실행은 미검증입니다. 자유로운 답안의 의미 판단은 모델에 의존합니다. 사람의 실제 학습효과는 별도 측정 대상입니다. [공식 제출 안내](https://aifactory.space/ko/competitions/9326)
+Linux의 새 복제본에서 공개판 테스트 75개와 프런트엔드 빌드를 확인했습니다. 공개 합성 예제로 OpenAI 호스팅 API와 새 Codex 세션에서 WhoAmI의 인용을 검증했습니다. [모델 연결 기록](evidence/backends.json) Claude Code의 인증된 추론과 Antigravity 실기동, Windows·macOS 네이티브 실행은 미검증입니다. 자유로운 답안의 의미 판단은 모델에 의존합니다. 사람의 실제 학습효과는 별도 측정 대상입니다. [공식 제출 안내](https://aifactory.space/ko/competitions/9326)
+
+## 영상과 UI 검증
+
+한국어 영상은 11장면 전체에 Qwen3-TTS CustomVoice의 고정 화자 Sohee를 사용합니다. MP4에서 음성을 다시 추출해 측정한 장면 간 최소 코사인 유사도는 이전 0.764, 수정본 0.962였습니다. 영상에는 WhoAmI 포함 선택과 최종 확인, 추천 목표, 직접 질문 입력 화면이 나옵니다. [음성 검증 기록](evidence/narration.json) · [한국어 자막](captions.ko.vtt)

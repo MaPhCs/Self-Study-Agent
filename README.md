@@ -4,7 +4,7 @@
 
 A personal study coach built on the LangChain Deep Agents harness.
 
-[제출 자료 전체 ZIP](submission/Self-Study-Agent-submission.zip) · [자료 안내](submission/README.md) · [작품 설명서](submission/guide.pdf) · [시연 영상](submission/demo.mp4)
+[제출 자료 전체 ZIP](submission/Self-Study-Agent-submission.zip) · [WhoAmI·학습 방향 체험 안내](submission/UI.md) · [자료 안내](submission/README.md) · [작품 설명서](submission/guide.pdf) · [시연 영상](submission/demo.mp4)
 
 개인 대화에서 반복해 등장하는 학습 목표와 어려움을 찾고, 그 근거를 직접 확인하며 공부할 방향을 정하는 학습 코치입니다. LangChain Deep Agents가 MCP로 원문과 학습 기록을 읽어 계획을 설계하고 답안을 점검합니다.
 
@@ -45,7 +45,7 @@ npm --prefix ai_log_collector/frontend run build
 | `inference.mode` | `local`, `code-agent`, `api` 중 하나. 아래 같은 이름의 설정 묶음이 적용됩니다. |
 | `inference.local` | 로컬 OpenAI 호환 서버의 `base_url`과 서버가 제공하는 `model`. 도구 호출과 JSON Schema 응답을 지원해야 합니다. 기본값은 포트 8035의 Qwen4입니다. 다른 기기에서는 자신이 띄운 서버 주소와 모델 이름을 입력하세요. |
 | `inference.code-agent` | `provider`에 `claude-code`, `codex`, `antigravity` 중 하나를 입력합니다. 해당 CLI(`claude`, `codex`, `agy`)를 설치하고 로그인하세요. `model`을 비워두면 CLI 기본 모델을 사용합니다. |
-| `inference.api` | OpenAI 호환 Chat Completions의 `base_url`, 계정에서 사용할 수 있는 `model`, 키를 담은 **환경변수 이름** `api_key_env`를 입력합니다. 외부 연결은 HTTPS를 사용합니다. |
+| `inference.api` | OpenAI 호환 Chat Completions의 `base_url`, 계정에서 사용할 수 있는 `model`, 키를 담은 **환경변수 이름** `api_key_env`를 입력합니다. 예시 설정은 실기동으로 확인한 저가 모델 `gpt-6-luna`를 지정합니다. 외부 연결은 HTTPS를 사용합니다. |
 | `state_dir` / `server.port` | 기본 상태 폴더 `data` 아래에 출처별 그래프를 만들고, 기본 포트 4174에서 로컬 코치를 엽니다. |
 
 예를 들어 **Claude 대화를 Codex로 분석**하려면 `source.provider`를 `claude`, `inference.mode`를 `code-agent`, `inference.code-agent.provider`를 `codex`로 지정하세요. **Gemini 대화를 API로 분석**하려면 `source.provider`를 `gemini`, `inference.mode`를 `api`로 바꾸고 API 주소와 모델명을 채우세요. 키 값은 운영체제의 환경변수에 저장합니다. `status`에는 키 설정 여부만 표시됩니다. CLI나 외부 API를 고르면 분석할 대화 발췌·학습 조건·채점 답안이 선택한 서비스로 전달됩니다. [전체 JSON 예시](setting.example.json) · [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) · [Codex 비대화형 실행](https://developers.openai.com/codex/noninteractive/) · [Antigravity headless](https://antigravity.google/docs/cli/headless/)
@@ -67,4 +67,4 @@ ChatGPT는 현재 선택된 대화 가지를 읽습니다. Claude의 선택 가�
 
 [서비스별 합성 JSON 세 건](ai_log_collector/examples/exports) 중 하나를 해당 `chat-log` 폴더에 직접 복사하고, 예를 들어 `source.provider = "claude"`, `source.file = "demo-claude.json"`으로 정한 뒤 `parse`를 실행하세요. 세 예제 모두 사용자 발언 1건과 응답 1건입니다.
 
-`python study.py demo --snapshots`는 별도의 합성 ChatGPT 대화로 계획·시험·후속 선택까지 재생합니다. 출력한 폴더의 `review/index.html`을 열거나 `review/snapshots/`에서 단계별 PNG·JSON을 확인하세요. 화면 캡처에는 Chrome 또는 Chromium이 필요합니다. 자동으로 찾지 못하면 `SELF_STUDY_CHROME`에 실행 파일 경로를 지정하세요. 모델에 따라 답안·판정이 달라질 수 있어 기대한 결과를 검증하지 못하면 시연이 중단됩니다. [전체 시연 입력](ai_log_collector/examples/learning_coach/direction_history.json)
+`python study.py demo --snapshots`는 별도의 합성 ChatGPT 대화로 계획·시험·후속 선택까지 재생합니다. 출력한 폴더의 `review/index.html`을 열면 WhoAmI를 확정하고, 추천 학습 목표와 직접 질문 중 하나를 골라 설계 조건을 입력할 수 있습니다. 왼쪽 메뉴에서 전체 학습 시연을 열거나 `review/snapshots/`에서 단계별 PNG·JSON을 확인하세요. 화면 캡처에는 Chrome 또는 Chromium이 필요합니다. 자동으로 찾지 못하면 `SELF_STUDY_CHROME`에 실행 파일 경로를 지정하세요. 모델에 따라 답안·판정이 달라질 수 있어 기대한 결과를 검증하지 못하면 시연이 중단됩니다. [전체 시연 입력](ai_log_collector/examples/learning_coach/direction_history.json)
