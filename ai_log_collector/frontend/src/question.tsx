@@ -7,7 +7,7 @@ import { OrderTable } from "./results"
 import { request } from "./study"
 import { Button } from "./ui/button"
 
-type Option = {
+export type Option = {
   unit: string
   title: string
   matched: string[]

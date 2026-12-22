@@ -4,11 +4,12 @@ import { Link, useParams, useSearchParams } from "react-router"
 import { data, type Direction } from "./data"
 import { Directions } from "./directions"
 import { GoalPlanner } from "./course"
+import { offlineSeed } from "./offline"
 import { request, Retry, usePlanResource } from "./study"
 import { Button } from "./ui/button"
 
 const categories = ["관심사", "학습 목표", "어려움", "경험", "선호 방법", "시간 제약"]
-type Item = {
+export type Item = {
   id: string
   category: string
   text: string
@@ -41,7 +42,7 @@ type Choice = {
   reason: string
   basis: string
 }
-type Profile = {
+export type Profile = {
   revision: number
   finalized: boolean
   latest: number
@@ -251,7 +252,7 @@ function ProfileEditor({
                                   <a
                                     className="study-link"
                                     href={
-                                      "/rdf.html#" +
+                                      "./rdf.html#" +
                                       encodeURIComponent(
                                         "urn:personal-kg:span:" +
                                           encodeURIComponent(row.source.chunk_id),
@@ -277,7 +278,7 @@ function ProfileEditor({
                                   <a
                                     className="study-link"
                                     href={
-                                      "/rdf.html#" +
+                                      "./rdf.html#" +
                                       encodeURIComponent(
                                         "urn:personal-kg:study:" +
                                           original.achievement.session +
@@ -332,7 +333,7 @@ function ProfileEditor({
             </tbody>
           </table>
         ) : (
-          <p className="empty">대화에서 초안을 만들거나 직접 항목을 추가하세요.</p>
+          <p className="empty">{offlineSeed ? "직접 항목을 추가하거나 로컬 코치에서 대화로 초안을 생성하세요." : "대화에서 초안을 만들거나 직접 항목을 추가하세요."}</p>
         )}
         <div className="profile-tools">
           {!readonly && (
@@ -340,7 +341,7 @@ function ProfileEditor({
               직접 항목 추가
             </Button>
           )}
-          {!readonly && profile.edition !== data.graph.edition && (
+          {!readonly && !offlineSeed && profile.edition !== data.graph.edition && (
             <Button disabled={pending || changed} onClick={() => void save({ action: "generate" })}>
               대화에서 초안 만들기
             </Button>
@@ -402,9 +403,10 @@ function ProfileEditor({
                 : "미리보기 · 최종 확인하면 학습 방향에 반영됩니다."}
           </span>
           {(readonly || saved) && (
-            <Link className="study-link" to="/directions">
-              현재 학습 방향 보기 →
-            </Link>
+            <>
+              <Link className="study-link" to="/directions">추천 학습 목표 보기 →</Link>
+              <Link className="study-link" to="/question">내 질문 직접 입력 →</Link>
+            </>
           )}
         </div>
       </section>

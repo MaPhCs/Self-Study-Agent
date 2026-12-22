@@ -110,19 +110,30 @@ def write_review(run: Path, bundle: Path = BUNDLE):
     return write_workspace(run / "review/index.html", review_data(run), bundle=bundle)
 
 
-def write_workspace(target, payload, *, bundle=BUNDLE, local_actions=False):
+def write_workspace(target, payload, *, bundle=BUNDLE, local_actions=False, asset_prefix=None):
     if not all((bundle / file).is_file() for file in ("review.css", "review.js")):
         raise ValueError("frontend/에서 npm ci와 npm run build를 먼저 실행하세요.")
     data = encoded(payload).decode().replace("<", "\\u003c")
-    script = (bundle / "review.js").read_text().replace("</script", "<\\/script")
-    style = (bundle / "review.css").read_text()
+    if asset_prefix is None:
+        script = (bundle / "review.js").read_text().replace("</script", "<\\/script")
+        styles = "<style>" + (bundle / "review.css").read_text() + "</style>"
+        scripts = "<script>" + script + "</script>"
+        script_sources = "'unsafe-inline'"
+        style_sources = "'unsafe-inline'"
+    else:
+        if asset_prefix not in ("assets/", "../assets/"):
+            raise ValueError("Unknown offline UI asset location")
+        styles = f'<link rel="stylesheet" href="{asset_prefix}review.css">'
+        scripts = f'<script src="{asset_prefix}review.js"></script>'
+        script_sources = "'self' file:"
+        style_sources = "'self' file: 'unsafe-inline'"
     connect = "connect-src 'self';" if local_actions else ""
     html = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; {connect} style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
-<title>학습 코치</title><style>{style}</style></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; {connect} style-src {style_sources}; script-src {script_sources}; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>학습 코치</title>{styles}</head>
 <body><div id="root" data-local-plans="disabled"></div><noscript>시연 기록을 열려면 자바스크립트를 활성화하세요.</noscript>
-<script id="replay-data" type="application/json">{data}</script><script>{script}</script></body></html>'''
+<script id="replay-data" type="application/json">{data}</script>{scripts}</body></html>'''
     atomic_write(target, html.encode())
     return target
 

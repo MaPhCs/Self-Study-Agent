@@ -1,3 +1,4 @@
+import type { OfflineSeed } from "./offline"
 import type { JourneyReport } from "./journey"
 export type Source = {
   profile_revision?: number
@@ -64,6 +65,7 @@ export type GraphNode = {
 }
 export type Edge = { source: string; target: string; predicate: string; chunk_id?: string }
 export type Replay = {
+  handout?: boolean
   answers: Answer[]
   recommendation: { question: string; source: Source }
   model: string
@@ -89,7 +91,7 @@ export type Direction = {
   reason: string
   source: Source & { chunk_id: string; edition: string; timestamp: string }
 }
-export type Personal = Pick<Replay, "graph" | "model"> & { directions: Direction[]; journey?: JourneyReport; hasJourney?: boolean }
+export type Personal = Pick<Replay, "graph" | "model" | "handout"> & { directions: Direction[]; journey?: JourneyReport; hasJourney?: boolean; offline?: OfflineSeed }
 export const data: Replay | Personal = JSON.parse(
   document.getElementById("replay-data")!.textContent!,
 )

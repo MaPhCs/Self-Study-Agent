@@ -7,6 +7,8 @@ from rdflib import RDF, RDFS, Graph, Literal, URIRef
 
 from ai_log_collector.coach_direction_view import journey_files
 from ai_log_collector.coach_journey import cited_source
+from ai_log_collector.coach_profile import offline_workspace
+from ai_log_collector.coach_review import write_workspace
 from ai_log_collector.coach_session_rdf import COACH
 from ai_log_collector.semantic_graph import KG, NODE, SPAN
 
@@ -55,6 +57,28 @@ class JourneyTests(unittest.TestCase):
         records.remove((NODE.msg, KG.authored_by, NODE.user))
         with self.assertRaises(ValueError):
             cited_source(item, profile, nodes, records, learning)
+
+    def test_offline_first_screen_has_an_editable_draft_and_the_question_catalog(self):
+        source = {"chunk_id": "quote-1", "context": "데이터 시각화를 배우고 싶다."}
+        item = {"status": "draft", "id": "first", "text": source["context"], "source": source}
+        seed = offline_workspace([{"edition": "sample", "generation": None, "items": [item]}])
+        self.assertEqual(seed["profiles"][0]["items"], [item])
+        self.assertFalse(seed["profiles"][0]["finalized"])
+        self.assertTrue(seed["units"])
+        self.assertEqual(seed["exploration"]["unit"], "question-exploration")
+
+    def test_downloaded_workspace_keeps_page_assets_separate_and_local_edits_isolated(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "review.css").write_text(".standalone {}")
+            (root / "review.js").write_text("window.standalone = true")
+            html = write_workspace(root / "index.html", {"offline": offline_workspace([])},
+                                   bundle=root, asset_prefix="assets/").read_text()
+            self.assertIn('href="assets/review.css"', html)
+            self.assertIn('src="assets/review.js"', html)
+            self.assertIn('data-local-plans="disabled"', html)
+            self.assertNotIn("window.standalone", html)
+            self.assertNotIn("connect-src", html)
 
     def test_only_published_rehearsal_pages_and_snapshot_pairs_are_served(self):
         with TemporaryDirectory() as tmp:

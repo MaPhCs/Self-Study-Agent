@@ -24,6 +24,8 @@ import { Checkins } from "./checkins"
 import { Directions } from "./directions"
 import { ProfilePage, LiveDirections } from "./profile"
 import { DirectQuestion } from "./question"
+import { offlineSeed, tabStorage } from "./offline"
+import { OfflineGoals } from "./offline-goals"
 import { Journey } from "./journey"
 import "./style.css"
 
@@ -36,23 +38,25 @@ for (const [variable, file] of [["--prism-texture", "lights-prisms-effect-close-
 
 const personal = "directions" in data
 const journey = "directions" in data ? data.journey : undefined
-const home = journey ? "/journey" : personal ? (localPlans ? "/whoami" : "/directions") : "/answers"
-const groups = journey ? [{name:"전체 시연",items:[{path:"/journey",title:"전체 학습 시연",icon:ListChecks},{path:"/graph",title:"원문 지식그래프",icon:Network}]}] : personal
+const editor = !!offlineSeed || localPlans
+const home = personal && editor ? "/whoami" : journey ? "/journey" : personal ? "/directions" : "/answers"
+const groups = journey && !editor ? [{name:"전체 시연",items:[{path:"/journey",title:"전체 학습 시연",icon:ListChecks},{path:"/graph",title:"원문 지식그래프",icon:Network}]}] : personal
   ? [
       {
         name: "내 학습",
         items: [
-          ...(localPlans ? [{path: "/whoami", title: "WhoAmI", icon: UserRound}] : []),
+          ...(editor ? [{path: "/whoami", title: "WhoAmI", icon: UserRound}] : []),
           { path: "/directions", title: "추천 학습 목표", icon: BookOpen },
-          ...(localPlans
+          ...(editor
             ? [
                 { path: "/question", title: "내 질문으로 시작", icon: MessageSquare },
-                { path: "/study", title: "내 학습 계획", icon: ListChecks },
+                { path: "/study", title: offlineSeed ? "저장한 학습 조건" : "내 학습 계획", icon: ListChecks },
               ]
             : []),
           { path: "/graph", title: "추천 근거 그래프", icon: Network },
         ],
       },
+      ...(journey ? [{ name: "실행 기록", items: [{path: "/journey", title: "전체 학습 시연", icon: ListChecks}] }] : []),
     ]
   : [
       {
@@ -111,7 +115,13 @@ function Workspace() {
             </details>
           )
         })}
-        {"directions" in data && data.hasJourney && <a className="navlink" href="./journey/" title="전체 학습 시연"><ListChecks size={18}/><span className={compact?"sr-only":""}>전체 학습 시연</span></a>}
+        {data.handout && <div className="compact-group">
+          <a className="navlink" href={journey ? "answers/index.html" : "../index.html"} title={journey ? "답안별 실행 결과" : "WhoAmI로 돌아가기"}>
+            <ListChecks size={18}/><span className={compact ? "sr-only" : ""}>{journey ? "답안별 실행 결과" : "WhoAmI로 돌아가기"}</span>
+          </a>
+          <a className="navlink" href={journey ? "../guide.html" : "../../guide.html"} title="작품 설명서"><BookOpen size={18}/><span className={compact ? "sr-only" : ""}>작품 설명서</span></a>
+        </div>}
+        {"directions" in data && data.hasJourney && window.location.protocol !== "file:" && <a className="navlink" href="./journey/" title="전체 학습 시연"><ListChecks size={18}/><span className={compact?"sr-only":""}>전체 학습 시연</span></a>}
       </nav>
     )
   }
@@ -203,25 +213,26 @@ function Workspace() {
         </header>
         <main id="main" tabIndex={-1}>
           {personal && localPlans && <Checkins version={checkinVersion} />}
+          {offlineSeed && <p className="workspace-mode">오프라인 체험 · {tabStorage ? "이 탭에 저장" : "열어 둔 화면에만 저장"}{journey && <> · <Link to="/journey/1">{journey.frames.length}단계 실행 기록 보기</Link></>}</p>}
           <Routes>
             {"directions" in data ? (
               <>
-                <Route path="/" element={journey ? <Journey report={journey}/> : localPlans ? <ProfilePage/> : <Directions items={data.directions} />} />
+                <Route path="/" element={editor ? <ProfilePage/> : journey ? <Journey report={journey}/> : <Directions items={data.directions} />} />
                 {journey && <Route path="/journey/:step?" element={<Journey report={journey}/>}/>}
-                {localPlans && <Route path="/whoami/:revision?" element={<ProfilePage/>}/>}
-                {localPlans && (
+                {editor && <Route path="/whoami/:revision?" element={<ProfilePage/>}/>}
+                {editor && (
                   <Route
                     path="/question"
                     element={<DirectQuestion directions={data.directions} />}
                   />
                 )}
-                {localPlans && (
+                {editor && (
                   <Route
                     path="/study/:session?"
-                    element={<Study onChange={() => setCheckinVersion((v) => v + 1)} />}
+                    element={offlineSeed ? <OfflineGoals/> : <Study onChange={() => setCheckinVersion((v) => v + 1)} />}
                   />
                 )}
-                <Route path="/directions/:unit?" element={localPlans ? <LiveDirections fallback={data.directions}/> : <Directions items={data.directions} />} />
+                <Route path="/directions/:unit?" element={editor ? <LiveDirections fallback={data.directions}/> : <Directions items={data.directions} />} />
               </>
             ) : (
               <>

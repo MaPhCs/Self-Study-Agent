@@ -9,7 +9,7 @@ from rdflib import PROV, RDF, RDFS, Literal, URIRef
 
 from .coach_final import final_view
 from .coach_journal import journal_rows
-from .coach_profile import profile_view, versions
+from .coach_profile import offline_workspace, profile_view, versions
 from .coach_rdf_view import rdf_payload
 from .coach_review import add_message_previews, attempts, read, write_workspace
 from .coach_session_rdf import COACH, STUDY, learning_graph
@@ -228,7 +228,7 @@ def route_report(plan, history, nodes, records, learning, edition):
     }
 
 
-def build_report(work, *, snapshots=False):
+def build_report(work, *, snapshots=False, handout=None):
     from .coach_direction_view import rdf_directory
     from .examples.personal_ontology.rehearse import export_record
 
@@ -260,7 +260,7 @@ def build_report(work, *, snapshots=False):
 
     report["frames"] = journey_frames(report, knowledge)
     report["hasSnapshots"] = snapshots
-    target = work / "review"
+    target = handout if handout is not None else work / "review"
     graph = {
         "nodes": knowledge["nodes"],
         "edges": knowledge["edges"],
@@ -272,7 +272,9 @@ def build_report(work, *, snapshots=False):
     }
     html = graph_html(rdf_payload(directory, [], learning))
     page = write_workspace(
-        target / "index.html", {"directions": [], "graph": graph, "model": report["model"], "journey": report}
+        target / "index.html", {"directions": [], "graph": graph, "model": report["model"], "journey": report,
+                               "offline": offline_workspace(history[:1]), "handout": handout is not None},
+        asset_prefix="assets/" if handout else None,
     )
     atomic_write(target / "rdf.html", html)
     atomic_write(target / "learning.ttl", learning.serialize(format="turtle", encoding="utf-8"))

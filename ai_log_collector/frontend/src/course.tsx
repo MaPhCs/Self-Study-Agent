@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { PracticeNote, type DesignItem } from "./journal"
 import { CalendarFields, type StudyCalendar } from "./calendar"
 import { localPlans, request, Retry, usePlanResource, type StudyPlan } from "./study"
+import { offlineSeed, saveBrief } from "./offline"
 import { Button } from "./ui/button"
 
 type Source = {
@@ -29,7 +30,7 @@ export function GoalPlanner({
   onSaving?: (busy: boolean) => void
 }) {
   const [open, setOpen] = useState(source.question !== undefined)
-  if (!localPlans) return <p>목표와 일정을 설계하려면 로컬 코치에서 열어 주세요.</p>
+  if (!localPlans && !offlineSeed) return <p>목표와 일정을 설계하려면 로컬 코치에서 열어 주세요.</p>
   if (!open) return <Button onClick={() => setOpen(true)}>이 목표 구체화하기</Button>
   return <GoalInputs source={source} goal={goal} onSaving={onSaving} />
 }
@@ -86,6 +87,7 @@ function CourseForm({
       )
       .map((i) => i.id),
   )
+  const [brief, setBrief] = useState(false)
   const [draft, setDraft] = useState<StudyPlan>(),
     [pending, setPending] = useState(false),
     [issue, setIssue] = useState("")
@@ -115,6 +117,11 @@ function CourseForm({
     onSaving?.(true)
     setIssue("")
     try {
+      if (offlineSeed) {
+        saveBrief({ ...body, goal, id: submission.current.session })
+        setBrief(true)
+        return
+      }
       setDraft(await request<StudyPlan>("/plans", { ...body, session: submission.current.session }))
     } catch (e) {
       setIssue(e instanceof Error ? e.message : "다시 시도해 주세요.")
@@ -124,6 +131,11 @@ function CourseForm({
       onSaving?.(false)
     }
   }
+  if (brief) return <section className="next" role="status">
+    <h3>학습 설계 조건을 저장했습니다</h3>
+    <p>{goal} · {difficulty} · 학습일마다 {calendar.daily_minutes}분</p>
+    <Link className="study-link" to="/study">저장한 목표와 조건 보기 →</Link>
+  </section>
   if (draft)
     return (
       <section className="next" role="status">
@@ -236,7 +248,7 @@ function CourseForm({
               오늘은 {context.today} (한국)입니다. 선택한 요일에 확보 가능한 시간만 배정합니다.
             </small>
             <Button type="submit" disabled={pending || !calendar.weekdays.length}>
-              {pending ? "코치가 계획을 설계하고 있습니다…" : "학습 계획 설계"}
+              {offlineSeed ? "학습 설계 조건 저장" : pending ? "코치가 계획을 설계하고 있습니다…" : "학습 계획 설계"}
             </Button>
             {issue && <p role="alert">{issue}</p>}
           </>

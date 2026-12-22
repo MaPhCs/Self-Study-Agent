@@ -1118,3 +1118,10 @@ select {
 .journey-chain li a span {display:block; font-size:.84rem; margin-top:5px}
 .journey-chain li svg {flex-shrink:0}
 @media(max-width:700px){.journey-chain ol{flex-direction:column}.journey-chain li svg{transform:rotate(90deg)}}
+
+.workspace-mode { display:flex; flex-wrap:wrap; gap:.45em; align-items:center; margin:0 0 var(--gap); font-size:.85rem; color:var(--muted) }
+.workspace-mode a { color:var(--accent); text-decoration:underline }
+.journey { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap); }
+.journey .journey-nav, .journey .journey-controls { margin:0; }
+.journey .hero { grid-template-columns:minmax(0,1fr); }
+.journey .hero-copy { padding:0; }

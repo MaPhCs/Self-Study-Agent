@@ -16,6 +16,8 @@ import { FinalExam, type FinalExamState } from "./final-exam"
 import { PracticeNote, StudyJournal, type DesignItem, type Journal } from "./journal"
 import { CalendarFields, type StudyCalendar } from "./calendar"
 
+import { offlineRequest, offlineSeed } from "./offline"
+
 export const localPlans = document.getElementById("root")?.dataset.localPlans === "enabled"
 export type ScheduleInput = { first: string; last: string; minutes: string }
 type PlanRow = { session: string; question: string; title?: string; status: string }
@@ -125,6 +127,7 @@ export function ScheduleFields({
 }
 
 export async function request<T>(url: string, body?: object): Promise<T> {
+  if (offlineSeed) return offlineRequest(url, body) as T
   const response = await fetch(
     url,
     body

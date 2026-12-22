@@ -96,6 +96,20 @@ def profile_view(history, revision=None):
             "recommendations": recommendations(snapshot["items"])}
 
 
+def offline_workspace(history):
+    """Pack the learner's existing snapshots and the question catalog for file-mode editing."""
+    from .coach_units import PRICE_DATA, PRICE_RETURNS, STOCK_INTRO, SUBJECT_UNITS
+    return {
+        "profiles": [profile_view(history, rev) for rev in range(1, len(history) + 1)]
+                    or [profile_view([])],
+        "units": [{"option": option_for(u, []), "direct": u.direct_terms,
+                   "subject": u.subject, "focus": u.focus} for u in SUBJECT_UNITS],
+        "exploration": option_for(EXPLORATION, []),
+        "stockIntro": STOCK_INTRO.pattern,
+        "stockUnits": [PRICE_DATA.key, PRICE_RETURNS.key],
+    }
+
+
 def pending_achievements(state, items):
     saved = {item["id"] for item in items}
     return [candidate for plan in saved_plans(state)

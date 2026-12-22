@@ -15,7 +15,7 @@ from .coach_review import attempts, read, write_workspace
 from .coach_units import question_options
 from .coach_course import planning_context
 from .coach_journal import ACTIVE_GOAL_LIMIT, saved_plans
-from .coach_profile import review_profile, update_profile, versions
+from .coach_profile import offline_workspace, review_profile, update_profile, versions
 from .learning_coach import grade_local, local_judgment, run_coach, suggestions, view
 from .settings import identifier
 from .sources import atomic_write, digest, encoded
@@ -51,7 +51,7 @@ def publish(state: Path, choices, *, directory=None, has_journey=False):
     ids = {e[k] for e in edges for k in ("source", "target")}
     nodes = [n for n in graph["nodes"] if n["id"] in ids]
     excerpts = {mid: {"text": s["quote"], "role": s["role"], "length": len(s["quote"])} for mid, s in rows.items()}
-    payload = {"directions": choices, "model": graph["source"]["model"],
+    payload = {"offline": offline_workspace(versions(state)), "directions": choices, "model": graph["source"]["model"],
                "graph": {"nodes": nodes, "edges": edges, "excerpts": excerpts, "edition": edition,
                          "conforms": info["conforms"], "violations": info["validation_results"]}}
     from .coach_rdf_view import rdf_documents
