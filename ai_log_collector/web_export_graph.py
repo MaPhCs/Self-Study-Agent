@@ -1,21 +1,18 @@
-"""Build a local Qwen4 personal-knowledge graph from a ChatGPT web export."""
+"""Build a personal graph from a manually downloaded conversation export."""
 import argparse
-from collections import Counter
 from datetime import datetime, timezone
-from hashlib import file_digest
 import json
 import os
 from pathlib import Path
-import re
-from zipfile import ZipFile
 
 from .__main__ import state_lock
 from .coach_backend import selected
+from .export_inputs import COMPANIES, parse_export, signature
 from .graph_runtime import BASE, ROOT
 from .knowledge import Knowledge
 from .personal_graph import build_personal_graph
 from .settings import Config
-from .sources import Snapshot, atomic_write, encoded
+from .sources import atomic_write, encoded
 from .summaries import PROMPT, summarize
 
 
@@ -60,33 +57,13 @@ def visible_turns(conversation):
 
 
 def stage_archive(path, state):
-    seen, roles = set(), Counter()
-    with ZipFile(path) as archive:
-        names = sorted(n for n in archive.namelist()
-                       if re.fullmatch(r"(?:[^/]+/)*conversations(?:-\d+)?\.json", n))
-        if not names:
-            raise ValueError("No conversations JSON members found")
-        for name in names:
-            with archive.open(name) as stream:
-                conversations = json.load(stream)
-            for index, conversation in enumerate(conversations):
-                cid = conversation.get("conversation_id") or conversation["id"]
-                if cid in seen:
-                    raise ValueError("Duplicate conversation ID in export")
-                seen.add(cid)
-                turns = list(visible_turns(conversation))
-                roles.update(turn["role"] for turn in turns)
-                document = {"conversation_id": cid, "title": conversation.get("title"),
-                            "zip_member": name, "array_index": index, "messages": turns}
-                snapshot = Snapshot.capture("chatgpt-web", "web-export", "conversation_json",
-                                            cid + ".json", encoded(document))
-                snapshot.save(state / "archive")
-    return {"conversations": len(seen), "visible_messages": dict(roles), "members": names}
+    return parse_export(path, "chatgpt", state)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--company", choices=COMPANIES, default="chatgpt")
     parser.add_argument("--state", type=Path, default=ROOT / "data" / "chatgpt-web-qwen4")
     parser.add_argument("--limit", type=int, help="Maximum uncached Qwen batches for a pilot")
     parser.add_argument("--visualize", action="store_true", help="Write an offline HTML view when extraction completes")
@@ -94,33 +71,35 @@ def main():
     os.umask(0o077)
     state = args.state.resolve()
     archive = args.archive.resolve(strict=True)
-    with archive.open("rb") as stream:
-        signature = file_digest(stream, "sha256").hexdigest()
+    source_hash = signature(archive, args.company)
     with state_lock(state):
         marker = state / "web-export.json"
         if marker.exists():
-            if json.loads(marker.read_text())["sha256"] != signature:
+            if json.loads(marker.read_text())["sha256"] != source_hash:
                 parser.error("This graph belongs to another export; select a fresh --state.")
         elif any(p.name != "run.lock" for p in state.iterdir()):
             parser.error("Use an empty directory for a new web export.")
         backend = selected()
         revision = (json.loads((ROOT / "models/qwen4-35b-a3b/manifest.json").read_text())["revision"]
                     if backend.managed else "")
-        source = {"archive": str(archive), "sha256": signature, "model": backend.label, "revision": revision}
+        source = {"archive": str(archive), "sha256": source_hash, "model": backend.label, "revision": revision}
+        if args.company != "chatgpt":
+            source["company"] = args.company
         if marker.exists():
             previous = json.loads(marker.read_bytes())
-            if previous["model"] != backend.label or previous.get("endpoint", BASE) != backend.base_url:
+            if (previous["model"] != backend.label or previous.get("endpoint", BASE) != backend.base_url
+                    or previous.get("company", "chatgpt") != args.company or previous.get("provider", "local") != backend.provider):
                 parser.error("This extraction uses a different backend. Use a fresh --state.")
         if not backend.managed:
             source.update(provider=backend.provider, endpoint=backend.base_url)
         atomic_write(marker, encoded(source))
-        counts = stage_archive(archive, state)
+        counts = parse_export(archive, args.company, state)
         config_path = state / "graph.toml"
         atomic_write(config_path, (
-            f'device_id = "chatgpt-web"\nstate_dir = "."\n[llm]\nenabled = true\n'
+            f'device_id = "{args.company}-web"\nstate_dir = "."\n[llm]\nenabled = true\n'
             f'model = {json.dumps(backend.label, ensure_ascii=False)}\nbase_url = {json.dumps(backend.base_url)}\n'
             f'provider = "{backend.provider}"\ncli_model = {json.dumps(backend.model, ensure_ascii=False)}\nmodel_revision = "{revision}"\n'
-            'chunk_chars = 14000\napi_key_env = ""\nmax_output_tokens = 3200\ntimeout_seconds = 240\n'
+            f'chunk_chars = 14000\napi_key_env = {json.dumps(backend.api_key_env)}\nmax_output_tokens = 3200\ntimeout_seconds = 240\n'
         ).encode())
         config = Config.read(config_path)
         library = Knowledge(config)

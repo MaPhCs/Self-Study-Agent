@@ -91,7 +91,10 @@ def query_records(state: Path, kind: RecordKind, topic: str = "", conversation_i
             actor = graph.value(message, KG.authored_by)
             if category in USER_KINDS and actor != NODE.user:
                 continue
-            evidence.append({"message_id": str(graph.value(span, KG.chunk_id)),
+            metadata = {k: str(v) for k in ("source_pointer", "history_mode") if (v := graph.value(message, KG[k])) is not None}
+            if graph.value(message, KG.role_inferred):
+                metadata["role_inferred"] = True
+            evidence.append({**metadata, "message_id": str(graph.value(span, KG.chunk_id)),
                              "role": str(graph.value(message, KG.role))})
         notes.append({"kind": category, "date": str(row.date) if row.date else None,
                       "conversation_id": str(thread).removeprefix(str(NODE)),

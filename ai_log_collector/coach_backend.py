@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import tomllib
@@ -17,7 +18,7 @@ from .settings import validate_llm_url
 from .sources import atomic_write
 
 PROGRAMS = {"claude-code": "claude", "codex": "codex", "antigravity": "agy"}
-PROVIDERS = ("local", *PROGRAMS)
+PROVIDERS = ("local", "api", *PROGRAMS)
 
 
 @dataclass(frozen=True)
@@ -25,10 +26,11 @@ class Backend:
     provider: str = "local"
     model: str = ""
     base_url: str = BASE
+    api_key_env: str = ""
 
     def __post_init__(self):
         if self.provider not in PROVIDERS:
-            raise ValueError("Choose local, claude-code, codex or antigravity.")
+            raise ValueError("Choose local, api, claude-code, codex or antigravity.")
         if (
             not isinstance(self.model, str)
             or len(self.model) > 200
@@ -36,14 +38,17 @@ class Backend:
         ):
             raise ValueError("Invalid model name.")
         validate_llm_url(self.base_url)
-        if urlsplit(self.base_url).hostname not in {"localhost", "127.0.0.1", "::1"}:
+        if self.provider == "api":
+            if not self.model or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", self.api_key_env):
+                raise ValueError("API mode requires model and api_key_env (environment variable name).")
+        elif urlsplit(self.base_url).hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("The local LLM endpoint must use a loopback address.")
-        if self.provider != "local" and self.base_url != BASE:
+        if self.provider not in {"local", "api"} and self.base_url != BASE:
             raise ValueError("--base-url applies to local inference only.")
 
     @property
     def label(self):
-        if self.provider == "local":
+        if self.provider in {"local", "api"}:
             return self.model or MODEL
         return self.provider + "/" + (self.model or "default")
 
@@ -51,8 +56,18 @@ class Backend:
     def managed(self):
         return self.provider == "local" and self.label == MODEL and self.base_url == BASE
 
+    def key(self):
+        if self.provider != "api":
+            return "local"
+        value = os.environ.get(self.api_key_env)
+        if not value:
+            raise ValueError(f"Set the environment variable {self.api_key_env} before calling the API.")
+        return value
+
     @contextmanager
     def runtime(self, config):
+        if self.provider == "api":
+            self.key()
         if self.managed:
             with graph_model(config) as active:
                 yield active
@@ -65,19 +80,33 @@ class Backend:
                     "cli_model": self.model,
                     "model": self.label,
                     "base_url": self.base_url,
-                    "api_key_env": "",
+                    "api_key_env": self.api_key_env,
                 },
             )
 
 
 def config_path():
-    return Path(os.environ.get("SELF_STUDY_CONFIG", ROOT / "self-study.toml")).expanduser().resolve()
+    if "SELF_STUDY_CONFIG" in os.environ:
+        return Path(os.environ["SELF_STUDY_CONFIG"]).expanduser().resolve()
+    project = ROOT if (ROOT / "study.py").exists() else ROOT.parent
+    return project / "setting.json" if (project / "setting.json").is_file() else ROOT / "self-study.toml"
 
 
 def selected():
     path = config_path()
     if not path.exists() and "SELF_STUDY_CONFIG" not in os.environ:
         return Backend()
+    if path.suffix.lower() == ".json":
+        settings = json.loads(path.read_text(encoding="utf-8"))["inference"]
+        mode = settings["mode"]
+        if mode == "code-agent":
+            spec = settings[mode]
+            if spec["provider"] not in PROGRAMS:
+                raise ValueError("Choose claude-code, codex or antigravity for code-agent.")
+            return Backend(spec["provider"], spec.get("model", ""))
+        if mode not in {"local", "api"}:
+            raise ValueError("inference.mode must be local, code-agent or api.")
+        return Backend(mode, **settings[mode])
     return Backend(**tomllib.loads(path.read_text(encoding="utf-8"))["inference"])
 
 
@@ -184,13 +213,28 @@ def main():
     select.add_argument("provider", choices=PROVIDERS)
     select.add_argument("--model", default="")
     select.add_argument("--base-url", default=BASE)
+    select.add_argument("--api-key-env", default="")
     args = parser.parse_args()
     if args.command == "set":
-        choice = Backend(args.provider, args.model, args.base_url)
+        choice = Backend(args.provider, args.model, args.base_url, args.api_key_env)
         body = "[inference]\n" + "".join(
             f"{k} = {json.dumps(v, ensure_ascii=False)}\n" for k, v in vars(choice).items()
         )
-        atomic_write(config_path(), body.encode())
+        path = config_path()
+        if path.suffix.lower() == ".json":
+            conf = json.loads(path.read_text(encoding="utf-8"))
+            mode = "code-agent" if choice.provider in PROGRAMS else choice.provider
+            conf["inference"]["mode"] = mode
+            spec = (
+                {"provider": choice.provider, "model": choice.model}
+                if mode == "code-agent"
+                else {"base_url": choice.base_url, "model": choice.model}
+            )
+            if mode == "api":
+                spec["api_key_env"] = choice.api_key_env
+            conf["inference"][mode] = spec
+            body = json.dumps(conf, ensure_ascii=False, indent=2) + "\n"
+        atomic_write(path, body.encode())
     choice = selected()
     print(
         json.dumps(

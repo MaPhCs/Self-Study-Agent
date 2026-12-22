@@ -22,6 +22,7 @@ type Item = {
   }
   origin: "user" | "agent"
   source: {
+    role_inferred?: boolean
     context: string
     quote: string
     timestamp: string | null
@@ -245,6 +246,7 @@ function ProfileEditor({
                                     : "에이전트가 확인한 문장"}
                                 </strong>
                                 <blockquote>{row.source.quote}</blockquote>
+                                {row.source.role_inferred && <p>Gemini 활동 형식에서 추정한 발화자입니다. 문장을 확인해 주세요.</p>}
                                 {row.source.edition === data.graph.edition && (
                                   <a
                                     className="study-link"

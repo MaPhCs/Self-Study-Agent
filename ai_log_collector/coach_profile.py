@@ -25,7 +25,7 @@ def evidence_pool(state, edition):
     records = query_records(state, "user_intent", limit=None)
     if records["edition"] != edition:
         raise ValueError("그래프 판이 바뀌었습니다. 현재 판으로 코치를 다시 열어 주세요.")
-    sources = {(c["message_id"], n["conversation_id"]) for n in records["notes"]
+    sources = {(c["message_id"], n["conversation_id"]): c for n in records["notes"]
                for c in n["evidence"] if c["role"] == "user"}
     candidates = []
     with closing(sqlite3.connect((state / "knowledge.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -36,7 +36,8 @@ def evidence_pool(state, edition):
             if not row or not (cue := CUE.search(row[1])):
                 continue
             start = max(0, cue.start() - 140)
-            candidates.append({"chunk_id": chunk, "conversation_id": conversation, "timestamp": row[0],
+            meta = sources[chunk, conversation]
+            candidates.append({**{key: meta[key] for key in ("source_pointer","role_inferred") if key in meta}, "chunk_id": chunk, "conversation_id": conversation, "timestamp": row[0],
                                "edition": edition, "role": "user", "offset": start, "context": row[1][start:start+480]})
     counts = Counter()
     selected = []

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import os
 import shutil
 import subprocess
 from html import escape
@@ -31,11 +32,16 @@ def capture(work, output=None):
     review = work / "review"
     report = json.loads((review / "report.json").read_bytes())
     output = output or review / "snapshots"
-    chrome = next(
-        (p for n in ("google-chrome", "chromium", "chromium-browser") if (p := shutil.which(n))), None
-    )
+    candidates = [os.environ.get("SELF_STUDY_CHROME"), *(shutil.which(n) for n in
+                  ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge")),
+                  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                  "/Applications/Chromium.app/Contents/MacOS/Chromium"]
+    for directory in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        if base := os.environ.get(directory):
+            candidates += [Path(base)/"Google/Chrome/Application/chrome.exe", Path(base)/"Microsoft/Edge/Application/msedge.exe"]
+    chrome = next((str(path) for path in candidates if path and Path(path).is_file()), None)
     if not chrome:
-        raise RuntimeError("PNG 저장에 Chrome 또는 Chromium이 필요합니다.")
+        raise RuntimeError("PNG 저장에는 Chrome/Chromium이 필요합니다. SELF_STUDY_CHROME에 실행 파일 경로를 지정할 수 있습니다.")
     with TemporaryDirectory(prefix="coach-journey-chrome-") as tmp:
         userdir = Path(tmp) / "profile"
         proc = subprocess.Popen(

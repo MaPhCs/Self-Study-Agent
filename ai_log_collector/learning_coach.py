@@ -313,7 +313,7 @@ def local_judgment(state, operation, context):
     backend = selected()
 
     async def invoke():
-        if backend.provider != "local":
+        if backend.provider not in {"local", "api"}:
             from .coach_cli_model import CoachCLIModel
             model = CoachCLIModel(provider=backend.provider, cli_model=backend.model, model_name=backend.label)
             return await operation(model, context)
@@ -322,7 +322,7 @@ def local_judgment(state, operation, context):
             model = local_chat(argparse.Namespace(model=backend.label, port=8035))
         else:
             from langchain_openai import ChatOpenAI
-            model = ChatOpenAI(model=backend.label, base_url=backend.base_url, api_key="local",
+            model = ChatOpenAI(model=backend.label, base_url=backend.base_url, api_key=backend.key(),
                                temperature=0, max_tokens=3200, max_retries=0, use_responses_api=False)
         async with model.root_async_client:
             return await operation(model, context)

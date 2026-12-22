@@ -46,7 +46,9 @@ def build_personal_graph(library, report: dict, source: dict) -> dict:
         key = (subject, predicate, obj, properties.get("chunk_id", ""))
         edges[key] = {"source": subject, "predicate": predicate, "target": obj, **properties}
 
-    for role, label in (("user", "사용자"), ("assistant", "ChatGPT")):
+    from .export_inputs import COMPANIES
+    company = source.get("company", "chatgpt")
+    for role, label in (("user", "사용자"), ("assistant", COMPANIES[company])):
         nodes[role] = {"id": role, "kind": "actor", "label": label}
     for key, concept_id in concept_ids.items():
         nodes[concept_id] = {"id": concept_id, "kind": "concept", "label": concepts[key], "status": "draft"}
@@ -56,6 +58,8 @@ def build_personal_graph(library, report: dict, source: dict) -> dict:
         nodes[cid] = {"id": cid, "kind": "conversation", "label": doc["title"],
                       "native_id": doc["conversation_id"], "zip_member": doc["zip_member"],
                       "array_index": doc["array_index"]}
+        if "history_mode" in doc:
+            nodes[cid]["history_mode"] = doc["history_mode"]
         message_ids = []
         for turn in doc["messages"]:
             mid = identity("web-message", cid, turn["node_id"])
@@ -63,6 +67,9 @@ def build_personal_graph(library, report: dict, source: dict) -> dict:
             nodes[mid] = {"id": mid, "kind": "message", "role": turn["role"],
                           "timestamp": turn["timestamp"], "native_id": turn["id"],
                           "node_id": turn["node_id"], "part_indexes": turn["source_parts"]}
+            for key in ("source_pointer", "role_inferred"):
+                if key in turn:
+                    nodes[mid][key] = turn[key]
             link(mid, "authored_by", turn["role"])
             link(mid, "in_conversation", cid)
         for row in library.db.execute("""
@@ -125,7 +132,7 @@ def build_personal_graph(library, report: dict, source: dict) -> dict:
               "predicates": dict(Counter(e["predicate"] for e in edges.values()))}
     extractor_name = "Qwen" if source.get("model", "").startswith("Qwen") else "Model"
     graph = {"schema": "personal-web-graph-v1", "ontology": ONTOLOGY, "source": source,
-             "scope": {"branch": "current_node ancestry", "roles": ["user", "assistant"],
+             "scope": {"branch": {"chatgpt":"current_node ancestry","claude":"see conversation history_mode","gemini":"activity order; roles inferred"}[company], "roles": ["user", "assistant"],
                        "topics": f"{extractor_name} draft labels merged by case-insensitive exact spelling",
                        "concepts": f"{extractor_name}-selected terms occurring in topic labels in at least two conversations",
                        "statements": "historical drafts linked to supporting messages",

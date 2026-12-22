@@ -1,0 +1,41 @@
+[
+  {
+    "conversation_id": "paint-chat",
+    "title": "색 섞기",
+    "current_node": "a",
+    "mapping": {
+      "u": {
+        "parent": null,
+        "message": {
+          "id": "paint-user",
+          "author": {
+            "role": "user"
+          },
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "저는 수채화에서 파랑과 노랑을 섞는 방법을 배우고 싶어요."
+            ]
+          },
+          "create_time": 1797379200
+        }
+      },
+      "a": {
+        "parent": "u",
+        "message": {
+          "id": "paint-assistant",
+          "author": {
+            "role": "assistant"
+          },
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "두 색의 비율을 바꾼 색상표를 만들어 보세요."
+            ]
+          },
+          "create_time": 1797379260
+        }
+      }
+    }
+  }
+]

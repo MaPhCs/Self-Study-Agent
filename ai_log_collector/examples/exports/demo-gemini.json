@@ -1,0 +1,17 @@
+[
+  {
+    "header": "Gemini 앱",
+    "title": "저는 수채화에서 파랑과 노랑을 섞는 방법을 배우고 싶어요. 항목을 검색함",
+    "time": "2026-12-16T00:00:00Z",
+    "details": [
+      {
+        "url": "https://gemini.google.com/app/demo-colors"
+      }
+    ],
+    "safeHtmlItem": [
+      {
+        "html": "<p>물감의 양을 달리해 결과를 비교해 보세요.</p>"
+      }
+    ]
+  }
+]

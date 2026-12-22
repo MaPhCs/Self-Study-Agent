@@ -39,7 +39,7 @@ def extract(config: Config, messages: list[dict], *, prompt: str = SYSTEM_PROMPT
     if schema is not None:
         body["response_format"] = {"type": "json_schema", "json_schema": {
             "name": "conversation_notes", "strict": True, "schema": schema}}
-    if llm.get("provider", "local") != "local":
+    if llm.get("provider", "local") not in {"local", "api"}:
         from .coach_backend import run_cli
         return json.loads(run_cli(llm["provider"], llm["cli_model"], body["messages"], schema,
                                   timeout=llm["timeout_seconds"]))

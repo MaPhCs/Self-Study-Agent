@@ -33,3 +33,8 @@ runtime/
 MyActivity.json
 manifest*.zip
 api_keys.*
+
+chat-log/
+setting.json
+
+!/ai_log_collector/examples/exports/

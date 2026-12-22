@@ -38,6 +38,8 @@ def rdf_data(source: dict) -> Graph:
     graph.add((export, RDF.type, KG.Export))
     for key in ("sha256", "archive", "model"):
         graph.add((export, KG[key], Literal(metadata[key])))
+    if "company" in metadata:
+        graph.add((export, KG.company, Literal(metadata["company"])))
     for key in ("model_revision", "extractor"):
         graph.add((export, KG[key], Literal(source["extraction"][key])))
 
@@ -58,7 +60,7 @@ def rdf_data(source: dict) -> Graph:
         graph.add((subject, RDF.type, cls))
         if n.get("label") is not None:
             graph.add((subject, RDFS.label, Literal(n["label"])))
-        for key in ("status", "detail", "native_id", "node_id", "zip_member", "array_index", "role"):
+        for key in ("status", "detail", "native_id", "node_id", "zip_member", "array_index", "role", "source_pointer", "role_inferred", "history_mode"):
             if key in n:
                 graph.add((subject, KG[key], Literal(n[key])))
         if n.get("timestamp"):

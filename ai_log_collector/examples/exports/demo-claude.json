@@ -1,0 +1,32 @@
+[
+  {
+    "uuid": "paint-claude",
+    "name": "색 혼합 연습",
+    "chat_messages": [
+      {
+        "uuid": "u",
+        "parent_message_uuid": null,
+        "sender": "human",
+        "created_at": "2026-12-16T00:00:00Z",
+        "content": [
+          {
+            "type": "text",
+            "text": "저는 수채화에서 파랑과 노랑을 섞는 방법을 배우고 싶어요."
+          }
+        ]
+      },
+      {
+        "uuid": "a",
+        "parent_message_uuid": "u",
+        "sender": "assistant",
+        "created_at": "2026-12-16T00:01:00Z",
+        "content": [
+          {
+            "type": "text",
+            "text": "먼저 같은 양을 섞어 색을 기록하세요."
+          }
+        ]
+      }
+    ]
+  }
+]
