@@ -4,6 +4,8 @@
 
 A personal study coach built on the LangChain Deep Agents harness.
 
+[제출 자료 전체 ZIP](submission/Self-Study-Agent-submission.zip) · [자료 안내](submission/README.md) · [작품 설명서](submission/guide.pdf) · [시연 영상](submission/demo.mp4)
+
 개인 대화에서 반복해 등장하는 학습 목표와 어려움을 찾고, 그 근거를 직접 확인하며 공부할 방향을 정하는 학습 코치입니다. LangChain Deep Agents가 MCP로 원문과 학습 기록을 읽어 계획을 설계하고 답안을 점검합니다.
 
 1. 선택한 서비스의 내보내기에서 사용자 발언과 응답을 구분해 지식그래프를 구성합니다. OWL과 SHACL로 그래프의 관계와 근거 연결을 검사합니다.

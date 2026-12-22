@@ -1,0 +1,67 @@
+{
+  "chatgpt": {
+    "source": "chatgpt",
+    "mode": "local",
+    "parsed": {
+      "conversations": 1,
+      "visible_messages": {
+        "user": 1,
+        "assistant": 1
+      },
+      "members": [
+        "conversations.json"
+      ],
+      "skipped": {}
+    },
+    "nodes": 8,
+    "edges": 9,
+    "shacl_conforms": true,
+    "edition": "504b9ae1887600c94ab03647c7b4916c863e9ed8cc3258c3866b6de0352396bc",
+    "assistant": "ChatGPT"
+  },
+  "claude": {
+    "source": "claude",
+    "mode": "local",
+    "parsed": {
+      "conversations": 1,
+      "visible_messages": {
+        "user": 1,
+        "assistant": 1
+      },
+      "members": [
+        "conversations.json"
+      ],
+      "skipped": {
+        "ambiguous_branch_messages": 0
+      }
+    },
+    "nodes": 8,
+    "edges": 9,
+    "shacl_conforms": true,
+    "edition": "0c05cf33072e2574ad1080bc14ce4f571448ec4520350f3ff7daf26fe9074e1e",
+    "assistant": "Claude"
+  },
+  "gemini": {
+    "source": "gemini",
+    "mode": "api",
+    "parsed": {
+      "conversations": 1,
+      "visible_messages": {
+        "user": 1,
+        "assistant": 1
+      },
+      "members": [
+        "MyActivity.json"
+      ],
+      "skipped": {}
+    },
+    "nodes": 8,
+    "edges": 9,
+    "shacl_conforms": true,
+    "edition": "91a23ffd9f83eb6d500b1f831a0d174acb21fb67fc973ae5398b4e6765fb0e37",
+    "assistant": "Gemini",
+    "profile_tools": [
+      "read_profile_evidence"
+    ]
+  }
+}
