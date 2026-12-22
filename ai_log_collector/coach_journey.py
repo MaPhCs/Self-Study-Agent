@@ -270,7 +270,7 @@ def build_report(work, *, snapshots=False, handout=None):
         "violations": 0,
         "rdfExplorer": True,
     }
-    html = graph_html(rdf_payload(directory, [], learning))
+    html = graph_html(rdf_payload(directory, [], learning, archive_label=archive.name if handout else None))
     page = write_workspace(
         target / "index.html", {"directions": [], "graph": graph, "model": report["model"], "journey": report,
                                "offline": offline_workspace(history[:1]), "handout": handout is not None},

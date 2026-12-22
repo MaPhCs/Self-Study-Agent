@@ -17,8 +17,11 @@ from .semantic_graph import KG, NODE, SCHEMAS, SPAN, new_graph
 from .sources import encoded
 
 
-def rdf_payload(directory, choices, learning=None):
+def rdf_payload(directory, choices, learning=None, *, archive_label=None):
     records = load_edition(directory)
+    if archive_label is not None:
+        for source in set(records.subjects(KG.archive, None)):
+            records.set((source, KG.archive, Literal(archive_label)))
     inferred = Graph().parse(directory / "inferred-types.ttl", format="turtle")
     schema = Graph().parse(directory / "ontology.ttl", format="turtle")
     if learning:
