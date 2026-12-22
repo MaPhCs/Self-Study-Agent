@@ -9,10 +9,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-PACKAGE = ROOT / "ai_log_collector" if (ROOT / "ai_log_collector").is_dir() else ROOT
+PACKAGE = ROOT / "self_study_agent" if (ROOT / "self_study_agent").is_dir() else ROOT
 sys.path.insert(0, str(PACKAGE.parent))
-from ai_log_collector.coach_backend import PROGRAMS, selected
-from ai_log_collector.export_inputs import COMPANIES, parse_export
+from self_study_agent.coach_backend import PROGRAMS, selected
+from self_study_agent.export_inputs import COMPANIES, parse_export
 
 
 def main():
@@ -101,15 +101,15 @@ def main():
         subprocess.run([*prefix, "-m", module, *map(str, options)], env=env, check=True)
 
     if args.command == "build":
-        run("ai_log_collector.web_export_graph", path, "--company", provider, "--state", state, "--visualize")
-        run("ai_log_collector", "--config", state / "graph.toml", "rdf-export")
+        run("self_study_agent.web_export_graph", path, "--company", provider, "--state", state, "--visualize")
+        run("self_study_agent", "--config", state / "graph.toml", "rdf-export")
     elif args.command == "serve":
         if not (state / "rdf/latest.json").is_file():
             p.error("Run build before serve.")
-        run("ai_log_collector.learning_coach", "--state", state, "directions", "--serve", port)
+        run("self_study_agent.learning_coach", "--state", state, "directions", "--serve", port)
     else:
         run(
-            "ai_log_collector.examples.learning_coach.replay_journey",
+            "self_study_agent.examples.learning_coach.replay_journey",
             "--output-parent",
             state.parent,
             *(["--snapshots"] if args.snapshots else []),

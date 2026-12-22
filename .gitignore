@@ -37,4 +37,8 @@ api_keys.*
 chat-log/
 setting.json
 
-!/ai_log_collector/examples/exports/
+!/self_study_agent/examples/exports/
+
+# Local competition materials and original export screenshots
+submission/
+*_data_export.png
