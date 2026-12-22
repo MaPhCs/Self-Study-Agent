@@ -4,7 +4,7 @@
 
 지난 대화에서 학습자가 확인한 목표를 찾아, 가능한 시간에 맞춘 계획과 오늘 풀 점검 과제를 준비합니다. 채점 결과에서 어떤 답안 문장이 기준을 충족했는지 확인하고, 부족한 기준을 다시 연습하거나 다른 방향을 선택할 수 있습니다.
 
-[WhoAmI부터 체험하기](index.html) · [화면 사용 안내와 디자인 기준](UI.md) · [그림이 포함된 작품 설명서 · PDF 10쪽](guide.pdf) · [한국어 내레이션과 자막이 있는 시연 영상 · 2분 10초](demo.mp4) · [실행 기록 11건](evidence/events.json) · [검증한 소스 고정 커밋](https://github.com/MaPhCs/Self-Study-Agent/tree/c3879baaa6e110309cd626633e7eaacd0bceadf4)
+[WhoAmI부터 체험하기](index.html) · [화면 사용 안내와 디자인 기준](UI.md) · [그림이 포함된 작품 설명서 · PDF 10쪽](guide.pdf) · [한국어 내레이션과 자막이 있는 시연 영상 · 2분 10초](demo.mp4) · [실행 기록 11건](evidence/events.json) · [검증한 소스 고정 커밋](https://github.com/MaPhCs/Self-Study-Agent/tree/92e1defd83044a5e96f8e6060253942c111d5e06)
 
 ![원문을 읽고 계획을 세워 달성 경험을 다시 반영하는 학습 흐름](figures/agent-flow.svg)
 
@@ -30,9 +30,13 @@ WhoAmI 초안에는 MCP `read_profile_evidence`, 학습 계획과 새 시험 설
 
 ## 재현과 범위
 
-소스 ZIP을 풀거나 고정 커밋을 복제하고 README를 따르세요. `python study.py init`으로 설정을 만들고 데이터는 서비스별 `chat-log` 폴더에 직접 옮깁니다. `setting.json`의 대화 출처와 모델 연결을 고른 뒤 `parse`, `build`, `serve`를 순서대로 실행합니다. 세 서비스의 합성 예제가 들어 있습니다. 기존 대화 수집·로컬 추론·RDF 자산에 학습자 확인, 학습 설계, 선제 점검, 재학습과 설정 기반 파싱을 연결했습니다. [고정판 설치·실행 안내](https://github.com/MaPhCs/Self-Study-Agent/blob/c3879baaa6e110309cd626633e7eaacd0bceadf4/README.md)
+소스 ZIP을 풀거나 고정 커밋을 복제하고 README를 따르세요. `python study.py init`으로 설정을 만들고 데이터는 서비스별 `chat-log` 폴더에 직접 옮깁니다. `setting.json`의 대화 출처와 모델 연결을 고른 뒤 `parse`, `build`, `serve`를 순서대로 실행합니다. 세 서비스의 합성 예제가 들어 있습니다. 기존 대화 수집·로컬 추론·RDF 자산에 학습자 확인, 학습 설계, 선제 점검, 재학습과 설정 기반 파싱을 연결했습니다. [고정판 설치·실행 안내](https://github.com/MaPhCs/Self-Study-Agent/blob/92e1defd83044a5e96f8e6060253942c111d5e06/README.md)
 
-Linux의 새 복제본에서 공개판 테스트 75개와 프런트엔드 빌드를 확인했습니다. 공개 합성 예제로 OpenAI 호스팅 API와 새 Codex 세션에서 WhoAmI의 인용을 검증했습니다. [모델 연결 기록](evidence/backends.json) Claude Code의 인증된 추론과 Antigravity 실기동, Windows·macOS 네이티브 실행은 미검증입니다. 자유로운 답안의 의미 판단은 모델에 의존합니다. 사람의 실제 학습효과는 별도 측정 대상입니다. [공식 제출 안내](https://aifactory.space/ko/competitions/9326)
+Linux의 새 복제본에서 공개판 테스트 78개와 프런트엔드 빌드를 확인했습니다. 공개 합성 예제로 OpenAI 호스팅 API와 새 Codex 세션에서 WhoAmI의 인용을 검증했습니다. [모델 연결 기록](evidence/backends.json) Claude Code의 인증된 추론과 Antigravity 실기동, Windows·macOS 네이티브 실행은 미검증입니다. 자유로운 답안의 의미 판단은 모델에 의존합니다. 사람의 실제 학습효과는 별도 측정 대상입니다. [공식 제출 안내](https://aifactory.space/ko/competitions/9326)
+
+## API 학습 코칭
+
+진행 중인 목표에 대해 학습일별 한 번, 또는 사용자가 직접 질문할 때 API 답변을 받을 수 있습니다. 합성 학습 계획으로 OpenAI의 `gpt-6-luna`에서 자동 점검과 직접 질문에 각각 답을 받았고, 새로고침과 중복 재전송에서는 추가 호출이 0건이었습니다. [화면과 설정](UI.md) · [실제 API 코칭 기록](evidence/api-cadence.json)
 
 ## 영상과 UI 검증
 
