@@ -6,6 +6,6 @@
     "mode": "local",
     "local": {"model": "Qwen4-35B-A3B-Q4_K_M", "base_url": "http://127.0.0.1:8035/v1"},
     "code-agent": {"provider": "codex", "model": ""},
-    "api": {"base_url": "https://api.openai.com/v1", "model": "", "api_key_env": "SELF_STUDY_API_KEY"}
+    "api": {"base_url": "https://api.openai.com/v1", "model": "gpt-6-luna", "api_key_env": "SELF_STUDY_API_KEY"}
   }
 }

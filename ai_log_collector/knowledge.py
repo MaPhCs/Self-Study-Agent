@@ -5,7 +5,7 @@ import sqlite3
 import urllib.error
 import urllib.request
 
-from .settings import Config
+from .settings import Config, chat_parameters
 from .sources import PARSER_VERSION, atomic_write, encoded, identity, normalize, now, read_snapshot
 
 
@@ -28,8 +28,8 @@ def extract(config: Config, messages: list[dict], *, prompt: str = SYSTEM_PROMPT
             schema: dict | None = None, payload: dict | None = None) -> dict:
     llm = config.llm
     content = encoded(payload if payload is not None else {"messages": messages}).decode()
-    body = {"model": llm["model"], "temperature": 0,
-            "max_tokens": llm["max_output_tokens"], "response_format": {"type": "json_object"},
+    body = {"model": llm["model"], **chat_parameters(llm["model"], llm.get("base_url", ""), llm["max_output_tokens"]),
+            "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": content}]}
     if llm.get("prompt_style") == "single_user":

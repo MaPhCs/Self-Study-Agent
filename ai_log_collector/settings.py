@@ -8,6 +8,13 @@ from urllib.parse import urlparse
 KINDS = {"codex", "claude_code", "conversation_json"}
 
 
+def chat_parameters(model: str, endpoint: str, output_limit: int) -> dict:
+    # OpenAI Luna's Chat Completions tool calls require reasoning to be disabled.
+    if urlparse(endpoint).hostname == "api.openai.com" and re.fullmatch(r"gpt-6-luna(?:-\d{4}-\d{2}-\d{2})?", model):
+        return {"max_completion_tokens": output_limit, "reasoning_effort": "none"}
+    return {"max_tokens": output_limit, "temperature": 0}
+
+
 def validate_llm_url(endpoint: str) -> None:
     if any(c.isspace() or not c.isprintable() for c in endpoint):
         raise ValueError("Invalid whitespace in LLM endpoint")

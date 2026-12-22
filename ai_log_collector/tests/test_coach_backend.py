@@ -9,10 +9,16 @@ from ai_log_collector.coach_backend import Backend, run_cli, selected
 from ai_log_collector.coach_profile_agent import draft_profile
 from ai_log_collector.knowledge import extract
 from ai_log_collector.learning_coach import local_judgment
-from ai_log_collector.settings import Config
+from ai_log_collector.settings import Config, chat_parameters
 
 
 class BackendTests(TestCase):
+    def test_cloud_luna_uses_its_chat_completion_and_tool_call_parameters(self):
+        cloud = chat_parameters("gpt-6-luna", "https://api.openai.com/v1", 1200)
+        self.assertEqual(cloud, {"max_completion_tokens": 1200, "reasoning_effort": "none"})
+        local = chat_parameters("gpt-6-luna", "http://127.0.0.1:8035/v1", 1200)
+        self.assertEqual(local, {"max_tokens": 1200, "temperature": 0})
+
     def test_provider_selection_is_explicit(self):
         with self.assertRaises(ValueError):
             Backend("other")

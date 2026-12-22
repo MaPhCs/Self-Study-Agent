@@ -80,7 +80,8 @@ def note_schema(messages: list[dict]) -> dict:
         variant["properties"]["kind"]["enum"] = kinds
         variant["properties"]["evidence"]["items"]["properties"]["message_id"]["enum"] = ids
         variants.append(variant)
-    schema["properties"]["items"]["items"] = {"oneOf": variants}
+    # Disjoint kind enums make these alternatives mutually exclusive.
+    schema["properties"]["items"]["items"] = {"anyOf": variants}
     return schema
 
 
